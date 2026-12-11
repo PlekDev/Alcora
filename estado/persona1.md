@@ -22,22 +22,35 @@
 5. No emitas eventos SSE ni escribas `trace`: el grafo lo hace por ti.
 
 ## Para Persona 4 (API)
+Revisé `feature/persona4-frontend` (`lib/api/http.ts`) y ajusté la API a tu propuesta:
 - `POST /casos` → `{case_id}`
-- `POST /casos/{id}/archivos` (multipart, campo `archivo`) — solo mientras el caso está en `entrevista`
-- `POST /casos/{id}/mensajes` `{texto}` → 202, corre en segundo plano
+- `POST /casos/{id}/archivos` (multipart, campo `archivo`) → `UploadedFile`. Solo en fase `entrevista`.
+- `POST /casos/{id}/mensajes` `{contenido}` (también acepta `texto`) → 202, corre en segundo plano
 - `POST /casos/{id}/aprobacion` `{aprobado, comentarios}` → 202
-- `GET /casos/{id}` → `{case_id, estado, mensajes, datos}`.
-  `estado`: `entrevista | procesando | esperando_aprobacion | terminado | derivado | error`
-- `GET /casos/{id}/eventos` (SSE):
-  - `event: agente` con el contrato `{"agente","estado","mensaje","ms"}`
-  - `event: estado` con `{"estado": ...}` cuando termina cada corrida
+- `GET /casos/{id}` → llaves de `AlcoraState` en la raíz + `id`, `estado`, `fase`.
+  - `fase`: `entrevista | analisis | esperando_aprobacion | redaccion | entregado | fuera_de_alcance`
+    (`null` si hubo error).
+  - `messages`: `[{id, role: "usuario"|"asistente", content}]`.
+  - `referral`: `{motivo, recomendaciones}`.
+  - Los montos salen como número.
+- `GET /casos/{id}/eventos` (SSE): los eventos de agente van **sin nombre** (llegan a
+  `onmessage`) con el contrato `{"agente","estado","mensaje","ms"}`. Al terminar cada corrida
+  llega `event: estado` con `{"estado": ...}`. También llegan `derivacion` y `aprobacion`
+  como agentes; hoy tu `normalizeEvent` los ignora, lo cual está bien.
 - `GET /casos/{id}/entregables/{nombre}` → PDF
 - `DELETE /casos/{id}` → borra el caso y sus archivos
 
-- A8: `Dockerfile` y `compose.yaml` (`make docker`). Servicio `front` comentado para P4.
+**Llaves que faltan en tu `normalizeCase`** (agrega el nombre de `schemas.py` a cada `pick`):
 
-## Rama
-Todo lo de Persona 1 va en `feature/persona1-backend`; un solo PR a `dev` al terminar.
+| Tu campo | Llave del backend |
+|---|---|
+| `files[].size` | `size_bytes` |
+| `evidence[].file` | `filename` |
+| `timeline[].amount` | `amount_mxn` |
+| `legalBasis[].id` | `citation_id` |
+| `legalBasis[].norm` | `law` |
+| `legalBasis[].url` | `source_url` |
+| `strategy.amount` | `amount_claimed_mxn` |
 
 ## En curso
 - A6: tiempos por agente ya están en `trace`; falta mostrarlos en el pitch.
