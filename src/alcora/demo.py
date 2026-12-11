@@ -31,7 +31,9 @@ RENTA = DemoCase(
     expected_type="renta",
     messages=[
         "Vivo en Guadalajara. Me salí del departamento hace 2 meses y el arrendador "
-        "no me regresa mis $12,000 de depósito. Le entregué las llaves y el depa quedó bien."
+        "no me regresa mis $12,000 de depósito. Le entregué las llaves y el depa quedó bien.",
+        "El arrendador es Arrendador Ficticio S.A. de C.V.",
+        "Entregué el departamento el 1 de octubre de 2026.",
     ],
     facts=CaseFacts(
         summary="El arrendador no devuelve el depósito en garantía tras terminar el contrato.",
@@ -50,7 +52,9 @@ CONSUMIDOR = DemoCase(
     expected_type="consumidor",
     messages=[
         "Compré una lavadora en una tienda en línea, pagué $8,500 y el pedido nunca llegó. "
-        "Atención a clientes no me da reembolso."
+        "Atención a clientes no me da reembolso.",
+        "La tienda es Tienda Ficticia en Línea.",
+        "La compra fue el 15 de septiembre de 2026.",
     ],
     facts=CaseFacts(
         summary="Compra en línea pagada que no fue entregada; el proveedor no reembolsa.",
@@ -76,16 +80,22 @@ CASES = [RENTA, CONSUMIDOR, FUERA_DE_ALCANCE]
 def main() -> None:
     """Corre los casos ficticios de punta a punta y aprueba la estrategia automáticamente."""
     from alcora.graph import compile_graph
+    from alcora.llm import describe_mode
+
+    print("Modo LLM:", describe_mode())
 
     graph = compile_graph()
     for case in CASES:
         config: RunnableConfig = {"configurable": {"thread_id": case.id}}
         print(f"\n=== {case.id} ===")
-        start: AlcoraState = {
-            "case_id": case.id,
-            "messages": [HumanMessage(content=m) for m in case.messages],
-        }
-        graph.invoke(start, config)
+        # Un mensaje por turno, como en el chat, hasta que la entrevista termine.
+        for text in case.messages:
+            turn: AlcoraState = {"case_id": case.id, "messages": [HumanMessage(content=text)]}
+            graph.invoke(turn, config)
+            snapshot = graph.get_state(config)
+            if snapshot.next or snapshot.values.get("referral"):
+                break
+            print("Alcora pregunta:", snapshot.values["messages"][-1].content[:100], "…")
         if graph.get_state(config).next == ("aprobacion",):
             print("Estrategia lista; se aprueba automáticamente.")
             graph.invoke(Command(resume={"approved": True}), config)

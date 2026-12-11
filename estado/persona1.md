@@ -62,6 +62,26 @@ Revisé `feature/persona4-frontend` (`lib/api/http.ts`) y ajusté la API a tu pr
 | `legalBasis[].url` | `source_url` |
 | `strategy.amount` | `amount_claimed_mxn` |
 
+## Integración con Persona 2 (hecha)
+- `NODES` usa los agentes reales de P2: entrevistador, investigador legal, estratega y revisor.
+  Evidencia, redactor y entrega siguen falsos hasta que P3 termine.
+- Límite de entrevista: tras `MAX_INTERVIEW_TURNS` (3) mensajes del usuario el grafo sigue
+  aunque falten datos, para que el caso no se atore.
+- Clasificador: corregí el empate que reportó P2. "garantía", "devolución", "reembolso", etc.
+  ya no suman para consumidor si hay señal de renta ("devolución de la garantía al casero" → renta).
+- `make ejemplo` conversa por turnos con los agentes reales; `make evaluar` sigue 10/10.
+- Pruebas: `tests/test_integracion.py` (grafo con agentes reales). Las pruebas de mecánica del
+  grafo y de la API usan `graph/stubs.py::STUB_NODES`.
+- Toqué `tests/test_evaluar.py` (de P2): su prueba de integración ahora usa el entrevistador
+  falso, porque el real pide más datos y no avanza con un solo mensaje.
+
+### Pendiente para Persona 2
+1. **Entrevistador sin LLM:** hoy solo guarda el resumen. Pregunta la ciudad aunque el usuario
+   dijo "Guadalajara", y nunca extrae monto, fecha ni contraparte. Sugerencia: en la ruta del
+   `except`, sacar con regex el monto (`$12,000`), la fecha y la ciudad (`_JALISCO_CITIES`).
+2. Cambiar `structured_call` + `try/except` por `try_structured_call`: hace lo mismo, pero
+   sin escribir un traceback en el log en cada llamada en modo sin LLM.
+
 ## En curso
 - A6: tiempos por agente ya están en `trace`; falta mostrarlos en el pitch.
 

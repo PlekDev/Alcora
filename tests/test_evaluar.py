@@ -6,7 +6,7 @@ from alcora.agents.reviewer import reviewer
 from alcora.agents.strategist import strategist
 from alcora.demo import CONSUMIDOR
 from alcora.evaluar import format_report, run_evaluation
-from alcora.graph import compile_graph
+from alcora.graph import compile_graph, stubs
 
 
 def test_bateria_de_evaluacion_completa() -> None:
@@ -23,6 +23,8 @@ def test_bateria_de_evaluacion_completa() -> None:
 def test_integracion_parcial_en_grafo_con_nodos_reales_p2() -> None:
     graph = compile_graph(
         nodes={
+            # Entrevistador falso: sin LLM, el real pide más datos y no avanza con un mensaje.
+            "entrevistador": stubs.interviewer,
             "investigador_legal": legal_researcher,
             "estratega": strategist,
             "revisor": reviewer,

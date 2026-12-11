@@ -7,6 +7,7 @@ from langgraph.types import Command
 from alcora.demo import CONSUMIDOR, FUERA_DE_ALCANCE, RENTA, DemoCase
 from alcora.graph import compile_graph
 from alcora.graph.builder import Node
+from alcora.graph.stubs import STUB_NODES
 from alcora.models.schemas import AgentName, AlcoraState, Review, ReviewIssue
 
 
@@ -18,12 +19,18 @@ def _cfg(thread: str) -> RunnableConfig:
     return {"configurable": {"thread_id": thread}}
 
 
+def _graph(**overrides: Node) -> Any:
+    """Grafo con nodos falsos: estas pruebas revisan la mecánica, no a los agentes."""
+    nodes: dict[AgentName, Node] = {**STUB_NODES, **overrides}  # type: ignore[dict-item]
+    return compile_graph(nodes=nodes)
+
+
 def _agents(values: dict[str, Any]) -> list[str]:
     return [t.agent for t in values["trace"]]
 
 
 def test_renta_de_punta_a_punta() -> None:
-    g = compile_graph()
+    g = _graph()
     g.invoke(_start(RENTA), _cfg("r"))
     assert g.get_state(_cfg("r")).next == ("aprobacion",)
 
@@ -39,7 +46,7 @@ def test_renta_de_punta_a_punta() -> None:
 
 
 def test_consumidor_genera_queja_profeco() -> None:
-    g = compile_graph()
+    g = _graph()
     g.invoke(_start(CONSUMIDOR), _cfg("c"))
     g.invoke(Command(resume={"approved": True}), _cfg("c"))
     names = [d.name for d in g.get_state(_cfg("c")).values["deliverables"]]
@@ -47,7 +54,7 @@ def test_consumidor_genera_queja_profeco() -> None:
 
 
 def test_fuera_de_alcance_deriva_y_termina() -> None:
-    g = compile_graph()
+    g = _graph()
     out = g.invoke(_start(FUERA_DE_ALCANCE), _cfg("f"))
     assert out["case_type"] == "fuera_de_alcance"
     assert out["referral"]
@@ -59,14 +66,27 @@ def test_faltan_datos_espera_al_usuario() -> None:
     def interviewer(state: AlcoraState) -> dict[str, Any]:
         return {"missing_info": ["monto del depósito"]}
 
-    nodes: dict[AgentName, Node] = {"entrevistador": interviewer}
-    g = compile_graph(nodes=nodes)
-    out = g.invoke(_start(RENTA), _cfg("m"))
+    g = _graph(entrevistador=interviewer)
+    primer_turno: AlcoraState = {"case_id": "m", "messages": [HumanMessage(RENTA.messages[0])]}
+    out = g.invoke(primer_turno, _cfg("m"))
     assert _agents(out) == ["entrevistador"]
 
 
+def test_tras_tres_turnos_sigue_aunque_falten_datos() -> None:
+    def interviewer(state: AlcoraState) -> dict[str, Any]:
+        return {"missing_info": ["monto del depósito"]}
+
+    g = _graph(entrevistador=interviewer)
+    for i, texto in enumerate(["Mi casero no me regresa el depósito", "No sé", "No recuerdo"]):
+        out = g.invoke({"case_id": "t", "messages": [HumanMessage(content=texto)]}, _cfg("t"))
+        if i < 2:
+            assert g.get_state(_cfg("t")).next == ()
+    assert g.get_state(_cfg("t")).next == ("aprobacion",)
+    assert out["case_type"] == "renta"
+
+
 def test_rechazo_de_estrategia_vuelve_al_estratega() -> None:
-    g = compile_graph()
+    g = _graph()
     g.invoke(_start(RENTA), _cfg("x"))
     g.invoke(
         Command(resume={"approved": False, "comments": "Reclama también intereses"}), _cfg("x")
@@ -81,8 +101,7 @@ def test_revisor_rechaza_maximo_dos_vueltas() -> None:
         issue = ReviewIssue(draft_name="carta", severity="error", message="Cita inventada")
         return {"review": Review(approved=False, issues=[issue])}
 
-    nodes: dict[AgentName, Node] = {"revisor": reviewer}
-    g = compile_graph(nodes=nodes)
+    g = _graph(revisor=reviewer)
     g.invoke(_start(RENTA), _cfg("v"))
     out = g.invoke(Command(resume={"approved": True}), _cfg("v"))
     agents = _agents(out)
@@ -95,8 +114,7 @@ def test_agente_que_falla_usa_su_respaldo() -> None:
     def strategist(state: AlcoraState) -> dict[str, Any]:
         raise RuntimeError("se cayó el LLM")
 
-    nodes: dict[AgentName, Node] = {"estratega": strategist}
-    g = compile_graph(nodes=nodes)
+    g = _graph(estratega=strategist)
     g.invoke(_start(RENTA), _cfg("b"))
     state = g.get_state(_cfg("b"))
     assert state.next == ("aprobacion",)

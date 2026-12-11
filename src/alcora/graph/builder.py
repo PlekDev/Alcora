@@ -6,7 +6,7 @@ import logging
 import sqlite3
 import time
 from pathlib import Path
-from typing import Any, Protocol
+from typing import Any
 
 from langchain_core.messages import AIMessage
 from langgraph.checkpoint.base import BaseCheckpointSaver
@@ -21,6 +21,10 @@ from langgraph.types import interrupt
 from pydantic import BaseModel
 
 from alcora.agents.classifier import classifier
+from alcora.agents.interviewer import interviewer
+from alcora.agents.legal_researcher import legal_researcher
+from alcora.agents.reviewer import reviewer
+from alcora.agents.strategist import strategist
 from alcora.graph import routing, stubs
 from alcora.models import schemas
 from alcora.models.schemas import (
@@ -34,8 +38,7 @@ from alcora.models.schemas import (
 log = logging.getLogger(__name__)
 
 
-class Node(Protocol):
-    def __call__(self, state: AlcoraState) -> dict[str, Any]: ...
+Node = stubs.Node
 
 
 def referral(state: AlcoraState) -> dict[str, Any]:
@@ -59,16 +62,16 @@ def approval(state: AlcoraState) -> dict[str, Any]:
 
 # Cambia aquí cada nodo falso por el real cuando su dueño lo termine.
 NODES: dict[AgentName, Node] = {
-    "entrevistador": stubs.interviewer,
+    "entrevistador": interviewer,  # Persona 2
     "clasificador": classifier,
     "derivacion": referral,
-    "analista_evidencia": stubs.evidence,
-    "investigador_legal": stubs.legal_researcher,
-    "estratega": stubs.strategist,
+    "analista_evidencia": stubs.evidence,  # Persona 3: pendiente
+    "investigador_legal": legal_researcher,  # Persona 2
+    "estratega": strategist,  # Persona 2
     "aprobacion": approval,
-    "redactor": stubs.drafter,
-    "revisor": stubs.reviewer,
-    "entrega": stubs.delivery,
+    "redactor": stubs.drafter,  # Persona 3: pendiente
+    "revisor": reviewer,  # Persona 2
+    "entrega": stubs.delivery,  # Persona 3: pendiente
 }
 
 

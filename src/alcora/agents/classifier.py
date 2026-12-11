@@ -110,6 +110,18 @@ CONSUMIDOR = [
     "liverpool",
 ]
 
+# Palabras de consumidor que también se usan al hablar de un depósito de renta.
+AMBIGUOUS = {
+    "garantia",
+    "devolucion",
+    "reembolso",
+    "cobro",
+    "cargo",
+    "cobraron",
+    "ticket",
+    "factura",
+}
+
 REFERRAL = (
     "Tu caso parece ser de un tipo que Alcora todavía no atiende (por ejemplo penal, "
     "familiar o laboral). Te recomendamos buscar asesoría profesional o una clínica "
@@ -132,7 +144,11 @@ def classify_keywords(text: str) -> CaseType | None:
     norm = _normalize(text)
     if _count(norm, OUT_OF_SCOPE) > 0:
         return "fuera_de_alcance"
-    renta, consumidor = _count(norm, RENTA), _count(norm, CONSUMIDOR)
+    renta = _count(norm, RENTA)
+    # "garantía", "devolución", etc. también aparecen en casos de renta ("devolución de la
+    # garantía"): solo cuentan para consumidor si no hay ninguna señal de renta.
+    consumidor_words = [w for w in CONSUMIDOR if w not in AMBIGUOUS] if renta else CONSUMIDOR
+    consumidor = _count(norm, consumidor_words)
     if renta == consumidor:
         return None
     return "renta" if renta > consumidor else "consumidor"

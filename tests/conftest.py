@@ -13,6 +13,7 @@ from alcora.api.main import create_app
 from alcora.api.service import CaseService
 from alcora.config import Settings, get_settings
 from alcora.graph import compile_graph
+from alcora.graph.stubs import STUB_NODES
 from alcora.llm import set_chat_model
 
 
@@ -42,6 +43,7 @@ def settings(tmp_path: Path) -> Settings:
 
 @pytest.fixture
 def client(settings: Settings) -> Iterator[TestClient]:
-    service = CaseService(compile_graph(), settings)
+    # La API se prueba con nodos falsos: aquí importa la mecánica, no los agentes.
+    service = CaseService(compile_graph(nodes=STUB_NODES), settings)
     with TestClient(create_app(service=service, settings=settings)) as c:
         yield c

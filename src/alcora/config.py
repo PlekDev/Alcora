@@ -41,6 +41,7 @@ class Settings(BaseSettings):
     allowed_content_types: str = "application/pdf,image/png,image/jpeg,image/webp,text/plain"
 
     max_review_rounds: int = 2  # vueltas revisor → redactor
+    max_interview_turns: int = 3  # mensajes del usuario antes de seguir aunque falten datos
 
     @property
     def llm_api_key(self) -> SecretStr | None:

@@ -18,6 +18,10 @@ def test_casos_demo(case: DemoCase) -> None:
         ("Me llegó un producto defectuoso y no respetan la garantía", "consumidor"),
         ("Me cobraron dos veces en la tienda", "consumidor"),
         ("Quiero el divorcio", "fuera_de_alcance"),
+        ("Pido la devolución de garantía al casero", "renta"),
+        ("El arrendador no hace la devolución de la garantía", "renta"),
+        ("Pedí devolución por garantía de mi licuadora", "consumidor"),
+        ("La tienda no respeta la garantía del producto que compré", "consumidor"),
     ],
 )
 def test_palabras_clave(texto: str, esperado: str) -> None:
