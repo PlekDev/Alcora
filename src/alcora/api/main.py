@@ -19,6 +19,7 @@ from sse_starlette.sse import EventSourceResponse
 from alcora.api.service import CaseBusy, CaseNotFound, CaseService, CaseStatus
 from alcora.config import Settings, get_settings
 from alcora.graph import compile_graph, sqlite_checkpointer
+from alcora.llm import describe_mode
 from alcora.models.schemas import UploadedFile
 
 # -- modelos de la API ------------------------------------------------------
@@ -111,6 +112,11 @@ def create_app(service: CaseService | None = None, settings: Settings | None = N
             service.status(case_id)
         except CaseNotFound as exc:
             raise HTTPException(404, "Caso no encontrado") from exc
+
+    @app.get("/salud")
+    def health() -> dict[str, str]:
+        """`llm`: proveedor:modelo, o `sin_llm` si se corre en modo sin LLM."""
+        return {"estado": "ok", "llm": describe_mode()}
 
     @app.post("/casos", status_code=201)
     def create_case(service: Svc) -> NewCase:

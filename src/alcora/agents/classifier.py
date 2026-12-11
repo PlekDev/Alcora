@@ -2,13 +2,12 @@
 
 1. Palabras clave (Python, determinista): cualquier señal penal, familiar o laboral deriva;
    si renta y consumidor tienen puntajes distintos, gana el mayor.
-2. Si no hay señal clara (ningún puntaje o empate) y `CLASSIFIER_USE_LLM=true`,
-   decide el LLM. Si el LLM falla, se deriva.
+2. Si no hay señal clara (ningún puntaje o empate), decide el LLM.
+   En modo sin LLM, o si el LLM falla, se deriva.
 """
 
 from __future__ import annotations
 
-import logging
 import re
 import unicodedata
 from typing import Any
@@ -16,11 +15,8 @@ from typing import Any
 from langchain_core.messages import HumanMessage, SystemMessage
 from pydantic import BaseModel
 
-from alcora.config import get_settings
-from alcora.llm import load_prompt, structured_call
+from alcora.llm import load_prompt, try_structured_call
 from alcora.models.schemas import AlcoraState, CaseType
-
-log = logging.getLogger(__name__)
 
 
 class Classification(BaseModel):
@@ -142,27 +138,19 @@ def classify_keywords(text: str) -> CaseType | None:
     return "renta" if renta > consumidor else "consumidor"
 
 
-def classify_llm(text: str) -> CaseType:
-    result = structured_call(
+def classify_llm(text: str) -> CaseType | None:
+    result = try_structured_call(
         Classification,
         [SystemMessage(content=load_prompt("classifier")), HumanMessage(content=text)],
     )
-    return result.case_type
+    return result.case_type if result else None
 
 
-def classify_text(text: str, use_llm: bool | None = None) -> CaseType:
+def classify_text(text: str) -> CaseType:
     by_keywords = classify_keywords(text)
     if by_keywords is not None:
         return by_keywords
-    if use_llm is None:
-        use_llm = get_settings().classifier_use_llm
-    if not use_llm:
-        return "fuera_de_alcance"
-    try:
-        return classify_llm(text)
-    except Exception:
-        log.exception("El clasificador LLM falló; se deriva el caso")
-        return "fuera_de_alcance"
+    return classify_llm(text) or "fuera_de_alcance"
 
 
 def _case_text(state: AlcoraState) -> str:

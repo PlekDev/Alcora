@@ -89,3 +89,17 @@ def test_revisor_rechaza_maximo_dos_vueltas() -> None:
     assert agents.count("revisor") == 2
     assert agents.count("redactor") == 2
     assert agents[-1] == "entrega"
+
+
+def test_agente_que_falla_usa_su_respaldo() -> None:
+    def strategist(state: AlcoraState) -> dict[str, Any]:
+        raise RuntimeError("se cayó el LLM")
+
+    nodes: dict[AgentName, Node] = {"estratega": strategist}
+    g = compile_graph(nodes=nodes)
+    g.invoke(_start(RENTA), _cfg("b"))
+    state = g.get_state(_cfg("b"))
+    assert state.next == ("aprobacion",)
+    assert state.values["strategy"].deliverables
+    entry = next(t for t in state.values["trace"] if t.agent == "estratega")
+    assert entry.message == "Se usó la versión de respaldo"

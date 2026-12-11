@@ -103,3 +103,9 @@ def test_cerrar_caso_borra_archivos(client: TestClient, settings: Any) -> None:
     assert client.delete(f"/casos/{case_id}").status_code == 204
     assert not (settings.uploads_dir / case_id).exists()
     assert client.get(f"/casos/{case_id}").status_code == 404
+
+
+def test_salud_informa_el_modo(client: TestClient) -> None:
+    data = client.get("/salud").json()
+    assert data["estado"] == "ok"
+    assert data["llm"] in {"falso", "sin_llm"}

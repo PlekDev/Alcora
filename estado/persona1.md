@@ -15,7 +15,16 @@
 1. Implementa `def nodo(state: AlcoraState) -> dict` en tu archivo de `agents/`.
 2. Avísame aquí; yo cambio la referencia en `graph/builder.py::NODES`.
 3. Para probarlo antes: `compile_graph(nodes={"estratega": mi_nodo})`.
-4. Usa `alcora.llm.structured_call(Modelo, mensajes)`: valida con Pydantic y reintenta una vez.
+4. **Modo sin LLM (obligatorio):** usa `alcora.llm.try_structured_call(Modelo, mensajes)`.
+   Valida con Pydantic, reintenta una vez y devuelve `None` si no hay LLM o si falla.
+   Para ese caso tu agente necesita una ruta en Python (reglas, plantilla fija o fixture):
+   ```python
+   result = try_structured_call(Modelo, mensajes)
+   if result is None:
+       result = ruta_sin_llm(state)
+   ```
+   Si aun así tu nodo lanza una excepción, el grafo usa su nodo falso de respaldo
+   (`graph/builder.py::FALLBACKS`) y el panel muestra «Se usó la versión de respaldo».
    Tu prompt va en `prompts/<agente>.md` y se lee con `alcora.llm.load_prompt("<agente>")`.
    En pruebas ya hay un LLM falso por defecto (`tests/conftest.py`); cámbialo con
    `set_chat_model(FakeListChatModel(responses=[...]))`.
@@ -39,6 +48,7 @@ Revisé `feature/persona4-frontend` (`lib/api/http.ts`) y ajusté la API a tu pr
   como agentes; hoy tu `normalizeEvent` los ignora, lo cual está bien.
 - `GET /casos/{id}/entregables/{nombre}` → PDF
 - `DELETE /casos/{id}` → borra el caso y sus archivos
+- `GET /salud` → `{estado, llm}`; `llm` es `proveedor:modelo` o `sin_llm` (útil para `DemoBadge`)
 
 **Llaves que faltan en tu `normalizeCase`** (agrega el nombre de `schemas.py` a cada `pick`):
 

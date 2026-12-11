@@ -5,7 +5,8 @@ from langchain_core.language_models import FakeListChatModel
 from langchain_core.messages import HumanMessage
 from pydantic import BaseModel, ValidationError
 
-from alcora.llm import set_chat_model, structured_call
+from alcora.config import Settings
+from alcora.llm import describe_mode, set_chat_model, structured_call, try_structured_call
 
 
 class Monto(BaseModel):
@@ -32,3 +33,24 @@ def test_falla_tras_el_reintento() -> None:
     set_chat_model(FakeListChatModel(responses=["malo", "malo otra vez"]))
     with pytest.raises(ValidationError):
         structured_call(Monto, [HumanMessage(content="x")])
+
+
+def test_modo_sin_llm_devuelve_none() -> None:
+    set_chat_model(None)
+    assert describe_mode() == "sin_llm"
+    assert try_structured_call(Monto, [HumanMessage(content="x")]) is None
+
+
+def test_try_devuelve_none_si_falla() -> None:
+    set_chat_model(FakeListChatModel(responses=["malo", "malo"]))
+    assert try_structured_call(Monto, [HumanMessage(content="x")]) is None
+
+
+def test_modo_automatico_segun_llave(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.delenv("LLM_ENABLED")
+    sin_llave = Settings(_env_file=None, llm_provider="anthropic")
+    assert not sin_llave.llm_active
+    con_llave = Settings(_env_file=None, llm_provider="anthropic", anthropic_api_key="sk-x")
+    assert con_llave.llm_active
+    forzado = Settings(_env_file=None, anthropic_api_key="sk-x", llm_enabled=False)
+    assert not forzado.llm_active

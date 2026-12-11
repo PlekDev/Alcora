@@ -5,7 +5,15 @@ from __future__ import annotations
 from functools import lru_cache
 from pathlib import Path
 
+from pydantic import SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+API_KEY_FIELDS = {
+    "anthropic": "anthropic_api_key",
+    "openai": "openai_api_key",
+    "google_genai": "google_api_key",
+    "google": "google_api_key",
+}
 
 
 class Settings(BaseSettings):
@@ -15,6 +23,13 @@ class Settings(BaseSettings):
     llm_model: str = "claude-sonnet-5-5"
     llm_temperature: float = 0.0
     llm_max_retries: int = 1  # reintentos si el JSON no valida
+    llm_timeout_s: float = 60.0
+    # None = automático: se usa el LLM si hay llave del proveedor. false = modo sin LLM.
+    llm_enabled: bool | None = None
+
+    anthropic_api_key: SecretStr | None = None
+    openai_api_key: SecretStr | None = None
+    google_api_key: SecretStr | None = None
 
     checkpoint_db: Path = Path("data/checkpoints.sqlite")
     uploads_dir: Path = Path("data/uploads")
@@ -26,7 +41,18 @@ class Settings(BaseSettings):
     allowed_content_types: str = "application/pdf,image/png,image/jpeg,image/webp,text/plain"
 
     max_review_rounds: int = 2  # vueltas revisor → redactor
-    classifier_use_llm: bool = False  # LLM solo cuando las palabras clave no deciden
+
+    @property
+    def llm_api_key(self) -> SecretStr | None:
+        field = API_KEY_FIELDS.get(self.llm_provider)
+        value = getattr(self, field) if field else None
+        return value if isinstance(value, SecretStr) and value.get_secret_value() else None
+
+    @property
+    def llm_active(self) -> bool:
+        if self.llm_enabled is not None:
+            return self.llm_enabled
+        return self.llm_api_key is not None
 
     @property
     def cors_origin_list(self) -> list[str]:
