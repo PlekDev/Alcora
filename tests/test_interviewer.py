@@ -1,0 +1,100 @@
+import json
+
+from langchain_core.language_models import FakeListChatModel
+from langchain_core.messages import HumanMessage
+
+from alcora.agents.interviewer import interviewer
+from alcora.llm import set_chat_model
+from alcora.models.schemas import AlcoraState
+
+
+def test_entrevistador_pregunta_solo_datos_faltantes_y_no_repite() -> None:
+    turno1_json = json.dumps(
+        {
+            "case_hint": "renta",
+            "summary": "No me devuelven mi depósito de renta.",
+            "state": None,
+            "city": "Guadalajara",
+            "counterparty": None,
+            "amount_mxn": 12000,
+            "start_date": None,
+            "end_date": None,
+            "extra": {},
+            "follow_up_question": (
+                "¿Cómo se llama tu arrendador y en qué fecha entregaste el departamento?"
+            ),
+        }
+    )
+    turno2_json = json.dumps(
+        {
+            "case_hint": "renta",
+            "summary": "No me devuelven mi depósito de renta en Guadalajara.",
+            "state": None,
+            "city": None,
+            "counterparty": "Inmobiliaria Ficticia",
+            "amount_mxn": None,
+            "start_date": None,
+            "end_date": "2026-10-01",
+            "extra": {},
+            "follow_up_question": "",
+        }
+    )
+    set_chat_model(FakeListChatModel(responses=[turno1_json, turno2_json]))
+
+    state: AlcoraState = {
+        "messages": [
+            HumanMessage(
+                content="Renté un depa en Guadalajara y no me regresan mis $12,000 de depósito."
+            )
+        ]
+    }
+    out1 = interviewer(state)
+    assert out1["case_facts"].state == "Jalisco"
+    assert out1["case_facts"].amount_mxn == 12000
+    assert "nombre del arrendador o inmobiliaria" in out1["missing_info"]
+    assert "monto del depósito en garantía (en pesos)" not in out1["missing_info"]
+
+    state2: AlcoraState = {
+        "case_facts": out1["case_facts"],
+        "messages": [
+            *state["messages"],
+            *out1["messages"],
+            HumanMessage(content="Es Inmobiliaria Ficticia y entregué el depa el 2026-10-01."),
+        ],
+    }
+    out2 = interviewer(state2)
+    assert out2["missing_info"] == []
+    assert out2["case_facts"].state == "Jalisco"
+    assert out2["case_facts"].city == "Guadalajara"
+    assert out2["case_facts"].amount_mxn == 12000
+    assert out2["case_facts"].counterparty == "Inmobiliaria Ficticia"
+    assert str(out2["case_facts"].end_date) == "2026-10-01"
+
+
+def test_entrevistador_fuera_de_alcance_pasa_directo() -> None:
+    out = interviewer(
+        {"messages": [HumanMessage(content="Mi patrón me despidió sin pagarme el finiquito.")]}
+    )
+    assert out["missing_info"] == []
+    assert "finiquito" in out["case_facts"].summary.lower()
+
+
+def test_entrevistador_consumidor_pide_faltantes() -> None:
+    turno_json = json.dumps(
+        {
+            "case_hint": "consumidor",
+            "summary": "Compré un producto y llegó roto.",
+            "counterparty": "Tienda Ficticia",
+            "amount_mxn": None,
+            "start_date": None,
+            "extra": {},
+            "follow_up_question": "",
+        }
+    )
+    set_chat_model(FakeListChatModel(responses=[turno_json]))
+    out = interviewer(
+        {"messages": [HumanMessage(content="Compré algo en Tienda Ficticia y llegó roto.")]}
+    )
+    assert any("monto" in item for item in out["missing_info"])
+    assert any("fecha" in item for item in out["missing_info"])
+    assert not any("proveedor" in item for item in out["missing_info"])
