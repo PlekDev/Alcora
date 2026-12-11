@@ -8,9 +8,21 @@ from alcora.config import get_settings
 from alcora.models.schemas import AlcoraState
 
 
+def user_turns(state: AlcoraState) -> int:
+    return sum(1 for m in state.get("messages", []) if m.type == "human")
+
+
 def after_interviewer(state: AlcoraState) -> Literal["clasificador", "__end__"]:
-    """Si faltan datos, termina el turno y espera el siguiente mensaje del usuario."""
-    return "__end__" if state.get("missing_info") else "clasificador"
+    """Si faltan datos, termina el turno y espera el siguiente mensaje del usuario.
+
+    Tras `max_interview_turns` mensajes del usuario se sigue con lo que haya, para que el caso
+    no se quede atorado (por ejemplo, en modo sin LLM el entrevistador extrae poco).
+    """
+    if not state.get("missing_info"):
+        return "clasificador"
+    if user_turns(state) >= get_settings().max_interview_turns:
+        return "clasificador"
+    return "__end__"
 
 
 def after_classifier(

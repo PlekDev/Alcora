@@ -2,10 +2,11 @@
 
 from __future__ import annotations
 
+import logging
 import sqlite3
 import time
 from pathlib import Path
-from typing import Any, Protocol
+from typing import Any
 
 from langchain_core.messages import AIMessage
 from langgraph.checkpoint.base import BaseCheckpointSaver
@@ -13,12 +14,17 @@ from langgraph.checkpoint.memory import InMemorySaver
 from langgraph.checkpoint.serde.jsonplus import JsonPlusSerializer
 from langgraph.checkpoint.sqlite import SqliteSaver
 from langgraph.config import get_stream_writer
+from langgraph.errors import GraphBubbleUp
 from langgraph.graph import END, START, StateGraph
 from langgraph.graph.state import CompiledStateGraph
 from langgraph.types import interrupt
 from pydantic import BaseModel
 
 from alcora.agents.classifier import classifier
+from alcora.agents.interviewer import interviewer
+from alcora.agents.legal_researcher import legal_researcher
+from alcora.agents.reviewer import reviewer
+from alcora.agents.strategist import strategist
 from alcora.graph import routing, stubs
 from alcora.models import schemas
 from alcora.models.schemas import (
@@ -29,9 +35,10 @@ from alcora.models.schemas import (
     UserApproval,
 )
 
+log = logging.getLogger(__name__)
 
-class Node(Protocol):
-    def __call__(self, state: AlcoraState) -> dict[str, Any]: ...
+
+Node = stubs.Node
 
 
 def referral(state: AlcoraState) -> dict[str, Any]:
@@ -55,16 +62,16 @@ def approval(state: AlcoraState) -> dict[str, Any]:
 
 # Cambia aquí cada nodo falso por el real cuando su dueño lo termine.
 NODES: dict[AgentName, Node] = {
-    "entrevistador": stubs.interviewer,
+    "entrevistador": interviewer,  # Persona 2
     "clasificador": classifier,
     "derivacion": referral,
-    "analista_evidencia": stubs.evidence,
-    "investigador_legal": stubs.legal_researcher,
-    "estratega": stubs.strategist,
+    "analista_evidencia": stubs.evidence,  # Persona 3: pendiente
+    "investigador_legal": legal_researcher,  # Persona 2
+    "estratega": strategist,  # Persona 2
     "aprobacion": approval,
-    "redactor": stubs.drafter,
-    "revisor": stubs.reviewer,
-    "entrega": stubs.delivery,
+    "redactor": stubs.drafter,  # Persona 3: pendiente
+    "revisor": reviewer,  # Persona 2
+    "entrega": stubs.delivery,  # Persona 3: pendiente
 }
 
 
@@ -72,23 +79,44 @@ def _emit(event: AgentEvent) -> None:
     get_stream_writer()(event.model_dump())
 
 
-def instrument(name: AgentName, fn: Node) -> Node:
-    """Envuelve un nodo: emite eventos SSE y agrega su tiempo a `trace`."""
+# Respaldo de cada agente: si el nodo real falla, se usa este para que el caso no se caiga.
+FALLBACKS: dict[AgentName, Node] = {
+    "entrevistador": stubs.interviewer,
+    "analista_evidencia": stubs.evidence,
+    "investigador_legal": stubs.legal_researcher,
+    "estratega": stubs.strategist,
+    "redactor": stubs.drafter,
+    "revisor": stubs.reviewer,
+    "entrega": stubs.delivery,
+}
+
+FALLBACK_MESSAGE = "Se usó la versión de respaldo"
+
+
+def instrument(name: AgentName, fn: Node, fallback: Node | None = None) -> Node:
+    """Envuelve un nodo: emite eventos SSE, agrega su tiempo a `trace` y, si falla,
+    usa `fallback` (cuando existe) en lugar de tumbar el caso."""
 
     def wrapped(state: AlcoraState) -> dict[str, Any]:
         _emit(AgentEvent(agente=name, estado="en_curso"))
         start = time.perf_counter()
+        message = ""
         try:
             update = fn(state)
-        except Exception as exc:
-            if type(exc).__name__ == "GraphInterrupt":
-                raise
-            ms = int((time.perf_counter() - start) * 1000)
-            _emit(AgentEvent(agente=name, estado="error", mensaje=str(exc)[:200], ms=ms))
+        except GraphBubbleUp:  # interrupt() y similares: no son errores
             raise
+        except Exception as exc:
+            ms = int((time.perf_counter() - start) * 1000)
+            if fallback is None or fallback is fn:
+                _emit(AgentEvent(agente=name, estado="error", mensaje=str(exc)[:200], ms=ms))
+                raise
+            log.exception("El agente %s falló; se usa su respaldo", name)
+            update = fallback(state)
+            message = FALLBACK_MESSAGE
         ms = int((time.perf_counter() - start) * 1000)
-        _emit(AgentEvent(agente=name, estado="listo", ms=ms))
-        return {**update, "trace": [TraceEntry(agent=name, status="listo", ms=ms)]}
+        _emit(AgentEvent(agente=name, estado="listo", mensaje=message, ms=ms))
+        entry = TraceEntry(agent=name, status="listo", ms=ms, message=message)
+        return {**update, "trace": [entry]}
 
     wrapped.__name__ = name
     return wrapped
@@ -98,7 +126,7 @@ def build_graph(nodes: dict[AgentName, Node] | None = None) -> StateGraph[Alcora
     n = {**NODES, **(nodes or {})}
     g: StateGraph[AlcoraState] = StateGraph(AlcoraState)
     for name, fn in n.items():
-        g.add_node(name, instrument(name, fn))
+        g.add_node(name, instrument(name, fn, FALLBACKS.get(name)))
 
     g.add_edge(START, "entrevistador")
     g.add_conditional_edges("entrevistador", routing.after_interviewer, ["clasificador", END])

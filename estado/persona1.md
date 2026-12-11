@@ -15,29 +15,72 @@
 1. Implementa `def nodo(state: AlcoraState) -> dict` en tu archivo de `agents/`.
 2. Avísame aquí; yo cambio la referencia en `graph/builder.py::NODES`.
 3. Para probarlo antes: `compile_graph(nodes={"estratega": mi_nodo})`.
-4. Usa `alcora.llm.structured_call(Modelo, mensajes)`: valida con Pydantic y reintenta una vez.
+4. **Modo sin LLM (obligatorio):** usa `alcora.llm.try_structured_call(Modelo, mensajes)`.
+   Valida con Pydantic, reintenta una vez y devuelve `None` si no hay LLM o si falla.
+   Para ese caso tu agente necesita una ruta en Python (reglas, plantilla fija o fixture):
+   ```python
+   result = try_structured_call(Modelo, mensajes)
+   if result is None:
+       result = ruta_sin_llm(state)
+   ```
+   Si aun así tu nodo lanza una excepción, el grafo usa su nodo falso de respaldo
+   (`graph/builder.py::FALLBACKS`) y el panel muestra «Se usó la versión de respaldo».
    Tu prompt va en `prompts/<agente>.md` y se lee con `alcora.llm.load_prompt("<agente>")`.
    En pruebas ya hay un LLM falso por defecto (`tests/conftest.py`); cámbialo con
    `set_chat_model(FakeListChatModel(responses=[...]))`.
 5. No emitas eventos SSE ni escribas `trace`: el grafo lo hace por ti.
 
 ## Para Persona 4 (API)
+Revisé `feature/persona4-frontend` (`lib/api/http.ts`) y ajusté la API a tu propuesta:
 - `POST /casos` → `{case_id}`
-- `POST /casos/{id}/archivos` (multipart, campo `archivo`) — solo mientras el caso está en `entrevista`
-- `POST /casos/{id}/mensajes` `{texto}` → 202, corre en segundo plano
+- `POST /casos/{id}/archivos` (multipart, campo `archivo`) → `UploadedFile`. Solo en fase `entrevista`.
+- `POST /casos/{id}/mensajes` `{contenido}` (también acepta `texto`) → 202, corre en segundo plano
 - `POST /casos/{id}/aprobacion` `{aprobado, comentarios}` → 202
-- `GET /casos/{id}` → `{case_id, estado, mensajes, datos}`.
-  `estado`: `entrevista | procesando | esperando_aprobacion | terminado | derivado | error`
-- `GET /casos/{id}/eventos` (SSE):
-  - `event: agente` con el contrato `{"agente","estado","mensaje","ms"}`
-  - `event: estado` con `{"estado": ...}` cuando termina cada corrida
+- `GET /casos/{id}` → llaves de `AlcoraState` en la raíz + `id`, `estado`, `fase`.
+  - `fase`: `entrevista | analisis | esperando_aprobacion | redaccion | entregado | fuera_de_alcance`
+    (`null` si hubo error).
+  - `messages`: `[{id, role: "usuario"|"asistente", content}]`.
+  - `referral`: `{motivo, recomendaciones}`.
+  - Los montos salen como número.
+- `GET /casos/{id}/eventos` (SSE): los eventos de agente van **sin nombre** (llegan a
+  `onmessage`) con el contrato `{"agente","estado","mensaje","ms"}`. Al terminar cada corrida
+  llega `event: estado` con `{"estado": ...}`. También llegan `derivacion` y `aprobacion`
+  como agentes; hoy tu `normalizeEvent` los ignora, lo cual está bien.
 - `GET /casos/{id}/entregables/{nombre}` → PDF
 - `DELETE /casos/{id}` → borra el caso y sus archivos
+- `GET /salud` → `{estado, llm}`; `llm` es `proveedor:modelo` o `sin_llm` (útil para `DemoBadge`)
 
-- A8: `Dockerfile` y `compose.yaml` (`make docker`). Servicio `front` comentado para P4.
+**Llaves que faltan en tu `normalizeCase`** (agrega el nombre de `schemas.py` a cada `pick`):
 
-## Rama
-Todo lo de Persona 1 va en `feature/persona1-backend`; un solo PR a `dev` al terminar.
+| Tu campo | Llave del backend |
+|---|---|
+| `files[].size` | `size_bytes` |
+| `evidence[].file` | `filename` |
+| `timeline[].amount` | `amount_mxn` |
+| `legalBasis[].id` | `citation_id` |
+| `legalBasis[].norm` | `law` |
+| `legalBasis[].url` | `source_url` |
+| `strategy.amount` | `amount_claimed_mxn` |
+
+## Integración con Persona 2 (hecha)
+- `NODES` usa los agentes reales de P2: entrevistador, investigador legal, estratega y revisor.
+  Evidencia, redactor y entrega siguen falsos hasta que P3 termine.
+- Límite de entrevista: tras `MAX_INTERVIEW_TURNS` (3) mensajes del usuario el grafo sigue
+  aunque falten datos, para que el caso no se atore.
+- Clasificador: corregí el empate que reportó P2. "garantía", "devolución", "reembolso", etc.
+  ya no suman para consumidor si hay señal de renta ("devolución de la garantía al casero" → renta).
+- `make ejemplo` conversa por turnos con los agentes reales; `make evaluar` sigue 10/10.
+- Pruebas: `tests/test_integracion.py` (grafo con agentes reales). Las pruebas de mecánica del
+  grafo y de la API usan `graph/stubs.py::STUB_NODES`.
+- Toqué `tests/test_evaluar.py` (de P2): su prueba de integración ahora usa el entrevistador
+  falso, porque el real pide más datos y no avanza con un solo mensaje.
+
+### Pendiente para Persona 2
+1. **Entrevistador sin LLM:** hoy solo guarda el resumen. Pregunta la ciudad aunque el usuario
+   dijo "Guadalajara", y nunca extrae monto, fecha ni contraparte. Sugerencia: en la ruta del
+   `except`, sacar con regex el monto (`$12,000`), la fecha y la ciudad (`_JALISCO_CITIES`).
+2. Cambiar `structured_call` + `try/except` por `try_structured_call`: hace lo mismo, pero
+   sin escribir un traceback en el log en cada llamada en modo sin LLM.
 
 ## En curso
 - A6: tiempos por agente ya están en `trace`; falta mostrarlos en el pitch.

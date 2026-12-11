@@ -1,15 +1,21 @@
 """Acceso al LLM.
 
-Los agentes no crean modelos por su cuenta: usan `get_chat_model()` y
-`structured_call()`. En pruebas se inyecta un modelo falso con `set_chat_model()`.
+Los agentes no crean modelos por su cuenta. Usan:
+- `try_structured_call()`: devuelve `None` si no hay LLM o si falla. **El agente debe tener
+  una ruta en Python para ese caso** (modo sin LLM), así la demo nunca se cae por el modelo.
+- `structured_call()`: igual, pero lanza la excepción.
+
+Modo sin LLM: `LLM_ENABLED=false`, o automático si no hay llave del proveedor en `.env`.
+En pruebas se inyecta un modelo falso con `set_chat_model()`.
 """
 
 from __future__ import annotations
 
+import logging
 from collections.abc import Sequence
 from functools import cache
 from pathlib import Path
-from typing import TypeVar
+from typing import Any, TypeVar
 
 from langchain.chat_models import init_chat_model
 from langchain_core.language_models import BaseChatModel
@@ -17,6 +23,8 @@ from langchain_core.messages import AnyMessage, HumanMessage
 from pydantic import BaseModel, ValidationError
 
 from alcora.config import get_settings
+
+log = logging.getLogger(__name__)
 
 T = TypeVar("T", bound=BaseModel)
 
@@ -37,13 +45,40 @@ def set_chat_model(model: BaseChatModel | None) -> None:
     _override = model
 
 
+def llm_available() -> bool:
+    """¿Hay un LLM que usar? Con un modelo inyectado (pruebas) siempre es sí."""
+    return _override is not None or get_settings().llm_active
+
+
+def describe_mode() -> str:
+    """Texto corto para logs y para `GET /salud`."""
+    if _override is not None:
+        return "falso"
+    s = get_settings()
+    return f"{s.llm_provider}:{s.llm_model}" if s.llm_active else "sin_llm"
+
+
+class LLMUnavailable(RuntimeError):
+    pass
+
+
+@cache
+def _real_model() -> BaseChatModel:
+    s = get_settings()
+    key = s.llm_api_key
+    kwargs: dict[str, Any] = {"temperature": s.llm_temperature, "timeout": s.llm_timeout_s}
+    if key:
+        kwargs["api_key"] = key.get_secret_value()
+    model: BaseChatModel = init_chat_model(s.llm_model, model_provider=s.llm_provider, **kwargs)
+    return model
+
+
 def get_chat_model() -> BaseChatModel:
     if _override is not None:
         return _override
-    s = get_settings()
-    return init_chat_model(
-        s.llm_model, model_provider=s.llm_provider, temperature=s.llm_temperature
-    )
+    if not get_settings().llm_active:
+        raise LLMUnavailable("Modo sin LLM: falta la llave del proveedor o LLM_ENABLED=false")
+    return _real_model()
 
 
 def _extract_json(text: str) -> str:
@@ -87,3 +122,21 @@ def structured_call(schema: type[T], messages: Sequence[AnyMessage]) -> T:
 
     assert last_error is not None
     raise last_error
+
+
+def try_structured_call(schema: type[T], messages: Sequence[AnyMessage]) -> T | None:
+    """Como `structured_call`, pero devuelve `None` si no hay LLM o si falla por cualquier causa.
+
+    Uso en un agente:
+
+        result = try_structured_call(Modelo, mensajes)
+        if result is None:
+            result = ruta_en_python(state)
+    """
+    if not llm_available():
+        return None
+    try:
+        return structured_call(schema, messages)
+    except Exception as exc:
+        log.warning("LLM falló (%s: %s); se usa la ruta sin LLM", type(exc).__name__, exc)
+        return None

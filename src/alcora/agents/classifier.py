@@ -2,13 +2,12 @@
 
 1. Palabras clave (Python, determinista): cualquier señal penal, familiar o laboral deriva;
    si renta y consumidor tienen puntajes distintos, gana el mayor.
-2. Si no hay señal clara (ningún puntaje o empate) y `CLASSIFIER_USE_LLM=true`,
-   decide el LLM. Si el LLM falla, se deriva.
+2. Si no hay señal clara (ningún puntaje o empate), decide el LLM.
+   En modo sin LLM, o si el LLM falla, se deriva.
 """
 
 from __future__ import annotations
 
-import logging
 import re
 import unicodedata
 from typing import Any
@@ -16,11 +15,8 @@ from typing import Any
 from langchain_core.messages import HumanMessage, SystemMessage
 from pydantic import BaseModel
 
-from alcora.config import get_settings
-from alcora.llm import load_prompt, structured_call
+from alcora.llm import load_prompt, try_structured_call
 from alcora.models.schemas import AlcoraState, CaseType
-
-log = logging.getLogger(__name__)
 
 
 class Classification(BaseModel):
@@ -114,6 +110,18 @@ CONSUMIDOR = [
     "liverpool",
 ]
 
+# Palabras de consumidor que también se usan al hablar de un depósito de renta.
+AMBIGUOUS = {
+    "garantia",
+    "devolucion",
+    "reembolso",
+    "cobro",
+    "cargo",
+    "cobraron",
+    "ticket",
+    "factura",
+}
+
 REFERRAL = (
     "Tu caso parece ser de un tipo que Alcora todavía no atiende (por ejemplo penal, "
     "familiar o laboral). Te recomendamos buscar asesoría profesional o una clínica "
@@ -136,33 +144,29 @@ def classify_keywords(text: str) -> CaseType | None:
     norm = _normalize(text)
     if _count(norm, OUT_OF_SCOPE) > 0:
         return "fuera_de_alcance"
-    renta, consumidor = _count(norm, RENTA), _count(norm, CONSUMIDOR)
+    renta = _count(norm, RENTA)
+    # "garantía", "devolución", etc. también aparecen en casos de renta ("devolución de la
+    # garantía"): solo cuentan para consumidor si no hay ninguna señal de renta.
+    consumidor_words = [w for w in CONSUMIDOR if w not in AMBIGUOUS] if renta else CONSUMIDOR
+    consumidor = _count(norm, consumidor_words)
     if renta == consumidor:
         return None
     return "renta" if renta > consumidor else "consumidor"
 
 
-def classify_llm(text: str) -> CaseType:
-    result = structured_call(
+def classify_llm(text: str) -> CaseType | None:
+    result = try_structured_call(
         Classification,
         [SystemMessage(content=load_prompt("classifier")), HumanMessage(content=text)],
     )
-    return result.case_type
+    return result.case_type if result else None
 
 
-def classify_text(text: str, use_llm: bool | None = None) -> CaseType:
+def classify_text(text: str) -> CaseType:
     by_keywords = classify_keywords(text)
     if by_keywords is not None:
         return by_keywords
-    if use_llm is None:
-        use_llm = get_settings().classifier_use_llm
-    if not use_llm:
-        return "fuera_de_alcance"
-    try:
-        return classify_llm(text)
-    except Exception:
-        log.exception("El clasificador LLM falló; se deriva el caso")
-        return "fuera_de_alcance"
+    return classify_llm(text) or "fuera_de_alcance"
 
 
 def _case_text(state: AlcoraState) -> str:

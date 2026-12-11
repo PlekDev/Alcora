@@ -23,18 +23,26 @@ def test_flujo_completo(client: TestClient) -> None:
     assert r.status_code == 201
 
     texto = "El arrendador no me devuelve el depósito de 12000 en Guadalajara"
-    r = client.post(f"/casos/{case_id}/mensajes", json={"texto": texto})
+    r = client.post(f"/casos/{case_id}/mensajes", json={"contenido": texto})
     assert r.status_code == 202
     data = _wait(client, case_id)
     assert data["estado"] == "esperando_aprobacion"
-    assert data["datos"]["case_type"] == "renta"
-    assert len(data["datos"]["files"]) == 1
+    assert data["fase"] == "esperando_aprobacion"
+    assert data["case_type"] == "renta"
+    assert len(data["files"]) == 1
+    assert data["messages"][0] == {
+        "id": data["messages"][0]["id"],
+        "role": "usuario",
+        "content": texto,
+    }
+    assert isinstance(data["strategy"]["amount_claimed_mxn"], float)
 
     r = client.post(f"/casos/{case_id}/aprobacion", json={"aprobado": True})
     assert r.status_code == 202
     data = _wait(client, case_id)
     assert data["estado"] == "terminado"
-    assert data["datos"]["deliverables"]
+    assert data["fase"] == "entregado"
+    assert data["deliverables"]
 
 
 def test_aprobacion_fuera_de_turno(client: TestClient) -> None:
@@ -78,6 +86,11 @@ def test_eventos_sse(client: TestClient) -> None:
     body = "\n".join(lines)
     assert '"agente": "clasificador"' in body
     assert '"estado": "listo"' in body
+    # Los eventos de agente no llevan nombre: EventSource.onmessage solo recibe esos.
+    assert "event: agente" not in body
+    data = client.get(f"/casos/{case_id}").json()
+    assert data["fase"] == "fuera_de_alcance"
+    assert data["referral"]["motivo"]
 
 
 def test_cerrar_caso_borra_archivos(client: TestClient, settings: Any) -> None:
@@ -90,3 +103,9 @@ def test_cerrar_caso_borra_archivos(client: TestClient, settings: Any) -> None:
     assert client.delete(f"/casos/{case_id}").status_code == 204
     assert not (settings.uploads_dir / case_id).exists()
     assert client.get(f"/casos/{case_id}").status_code == 404
+
+
+def test_salud_informa_el_modo(client: TestClient) -> None:
+    data = client.get("/salud").json()
+    assert data["estado"] == "ok"
+    assert data["llm"] in {"falso", "sin_llm"}

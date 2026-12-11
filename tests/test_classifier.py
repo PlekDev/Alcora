@@ -18,6 +18,10 @@ def test_casos_demo(case: DemoCase) -> None:
         ("Me llegó un producto defectuoso y no respetan la garantía", "consumidor"),
         ("Me cobraron dos veces en la tienda", "consumidor"),
         ("Quiero el divorcio", "fuera_de_alcance"),
+        ("Pido la devolución de garantía al casero", "renta"),
+        ("El arrendador no hace la devolución de la garantía", "renta"),
+        ("Pedí devolución por garantía de mi licuadora", "consumidor"),
+        ("La tienda no respeta la garantía del producto que compré", "consumidor"),
     ],
 )
 def test_palabras_clave(texto: str, esperado: str) -> None:
@@ -25,20 +29,21 @@ def test_palabras_clave(texto: str, esperado: str) -> None:
 
 
 def test_sin_senal_clara_y_sin_llm_deriva() -> None:
+    set_chat_model(None)
     assert classify_keywords("Hola") is None
-    assert classify_text("Hola", use_llm=False) == "fuera_de_alcance"
+    assert classify_text("Hola") == "fuera_de_alcance"
 
 
 def test_sin_senal_clara_decide_el_llm() -> None:
     set_chat_model(FakeListChatModel(responses=['{"case_type": "renta", "reason": "x"}']))
-    assert classify_text("Tengo un problema con el lugar donde vivía", use_llm=True) == "renta"
+    assert classify_text("Tengo un problema con el lugar donde vivía") == "renta"
 
 
 def test_fuera_de_alcance_no_consulta_al_llm() -> None:
     set_chat_model(FakeListChatModel(responses=['{"case_type": "renta"}']))
-    assert classify_text("Me despidieron y no me depositan", use_llm=True) == "fuera_de_alcance"
+    assert classify_text("Me despidieron y no me depositan") == "fuera_de_alcance"
 
 
 def test_si_el_llm_falla_deriva() -> None:
     set_chat_model(FakeListChatModel(responses=["basura", "más basura"]))
-    assert classify_text("Algo raro me pasó", use_llm=True) == "fuera_de_alcance"
+    assert classify_text("Algo raro me pasó") == "fuera_de_alcance"

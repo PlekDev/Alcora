@@ -8,11 +8,12 @@ from __future__ import annotations
 
 from datetime import date, timedelta
 from decimal import Decimal
-from typing import Any
+from typing import Any, Protocol
 
 from langchain_core.messages import AIMessage
 
 from alcora.models.schemas import (
+    AgentName,
     AlcoraState,
     CaseFacts,
     Deadline,
@@ -25,6 +26,11 @@ from alcora.models.schemas import (
     Strategy,
     TimelineEvent,
 )
+
+
+class Node(Protocol):
+    def __call__(self, state: AlcoraState) -> dict[str, Any]: ...
+
 
 DELIVERABLES: dict[str, list[DraftKind]] = {
     "renta": ["carta_requerimiento", "cronologia", "mensaje_corto"],
@@ -120,3 +126,15 @@ def delivery(state: AlcoraState) -> dict[str, Any]:
             for d in state.get("drafts", [])
         ]
     }
+
+
+# Todos los nodos de agente en su versión falsa (útil para probar la mecánica del grafo).
+STUB_NODES: dict[AgentName, Node] = {
+    "entrevistador": interviewer,
+    "analista_evidencia": evidence,
+    "investigador_legal": legal_researcher,
+    "estratega": strategist,
+    "redactor": drafter,
+    "revisor": reviewer,
+    "entrega": delivery,
+}

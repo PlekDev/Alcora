@@ -5,18 +5,21 @@ from __future__ import annotations
 import json
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
+from datetime import date
+from decimal import Decimal
 from pathlib import Path
-from typing import Annotated, Any
+from typing import Annotated, Any, Literal
 
 from fastapi import Depends, FastAPI, HTTPException, Request, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
-from pydantic import BaseModel
+from pydantic import AliasChoices, BaseModel, Field
 from sse_starlette.sse import EventSourceResponse
 
 from alcora.api.service import CaseBusy, CaseNotFound, CaseService, CaseStatus
 from alcora.config import Settings, get_settings
 from alcora.graph import compile_graph, sqlite_checkpointer
+from alcora.llm import describe_mode
 from alcora.models.schemas import UploadedFile
 
 # -- modelos de la API ------------------------------------------------------
@@ -27,7 +30,8 @@ class NewCase(BaseModel):
 
 
 class MessageIn(BaseModel):
-    texto: str
+    # El frontend manda `contenido`; también se acepta `texto`.
+    texto: str = Field(validation_alias=AliasChoices("contenido", "texto"))
 
 
 class ApprovalIn(BaseModel):
@@ -39,11 +43,37 @@ class Accepted(BaseModel):
     estado: CaseStatus
 
 
-class CaseView(BaseModel):
-    case_id: str
-    estado: CaseStatus
-    mensajes: list[dict[str, str]]
-    datos: dict[str, Any]
+CasePhase = Literal[
+    "entrevista", "analisis", "esperando_aprobacion", "redaccion", "entregado", "fuera_de_alcance"
+]
+
+
+def phase(status: CaseStatus, values: dict[str, Any]) -> CasePhase | None:
+    """Fase en el vocabulario del frontend. `None` si hubo error (el frontend la deduce)."""
+    if status == "procesando":
+        return "redaccion" if values.get("user_approval") else "analisis"
+    mapping: dict[CaseStatus, CasePhase] = {
+        "entrevista": "entrevista",
+        "esperando_aprobacion": "esperando_aprobacion",
+        "terminado": "entregado",
+        "derivado": "fuera_de_alcance",
+    }
+    return mapping.get(status)
+
+
+def to_json(value: Any) -> Any:
+    """Como `model_dump(mode="json")`, pero los montos salen como número y no como texto."""
+    if isinstance(value, BaseModel):
+        return to_json(value.model_dump())
+    if isinstance(value, dict):
+        return {k: to_json(v) for k, v in value.items()}
+    if isinstance(value, list | tuple):
+        return [to_json(v) for v in value]
+    if isinstance(value, Decimal):
+        return float(value)
+    if isinstance(value, date):
+        return value.isoformat()
+    return value
 
 
 # -- aplicación -------------------------------------------------------------
@@ -83,6 +113,11 @@ def create_app(service: CaseService | None = None, settings: Settings | None = N
         except CaseNotFound as exc:
             raise HTTPException(404, "Caso no encontrado") from exc
 
+    @app.get("/salud")
+    def health() -> dict[str, str]:
+        """`llm`: proveedor:modelo, o `sin_llm` si se corre en modo sin LLM."""
+        return {"estado": "ok", "llm": describe_mode()}
+
     @app.post("/casos", status_code=201)
     def create_case(service: Svc) -> NewCase:
         return NewCase(case_id=service.create())
@@ -121,27 +156,28 @@ def create_app(service: CaseService | None = None, settings: Settings | None = N
         return Accepted(estado=service.status(case_id))
 
     @app.get("/casos/{case_id}")
-    def get_case(case_id: str, service: Svc) -> CaseView:
+    def get_case(case_id: str, service: Svc) -> dict[str, Any]:
+        """Estado del caso con las llaves de `AlcoraState` en la raíz, más `estado` y `fase`."""
         guard(case_id, service)
         values = service.values(case_id)
-        messages = [
-            {"rol": "usuario" if m.type == "human" else "alcora", "texto": str(m.content)}
-            for m in values.get("messages", [])
-        ]
-        datos = {
-            k: (
-                [x.model_dump(mode="json") for x in v]
-                if isinstance(v, list)
-                else v.model_dump(mode="json")
-                if isinstance(v, BaseModel)
-                else v
-            )
-            for k, v in values.items()
-            if k not in ("messages", "case_id")
+        status = service.status(case_id)
+        view: dict[str, Any] = {
+            k: to_json(v) for k, v in values.items() if k not in ("messages", "referral")
         }
-        return CaseView(
-            case_id=case_id, estado=service.status(case_id), mensajes=messages, datos=datos
-        )
+        view["id"] = case_id
+        view["estado"] = status
+        view["fase"] = phase(status, values)
+        view["messages"] = [
+            {
+                "id": getattr(m, "id", None) or f"m-{i}",
+                "role": "usuario" if m.type == "human" else "asistente",
+                "content": str(m.content),
+            }
+            for i, m in enumerate(values.get("messages", []))
+        ]
+        if values.get("referral"):
+            view["referral"] = {"motivo": values["referral"], "recomendaciones": []}
+        return view
 
     @app.get("/casos/{case_id}/eventos")
     async def events(case_id: str, service: Svc) -> EventSourceResponse:
@@ -149,7 +185,9 @@ def create_app(service: CaseService | None = None, settings: Settings | None = N
 
         async def stream() -> AsyncIterator[dict[str, str]]:
             async for kind, data in service.bus.subscribe(case_id):
-                yield {"event": kind, "data": json.dumps(data, ensure_ascii=False)}
+                payload = json.dumps(data, ensure_ascii=False)
+                # Los eventos de agente van sin nombre para que lleguen a `EventSource.onmessage`.
+                yield {"data": payload} if kind == "agente" else {"event": kind, "data": payload}
 
         return EventSourceResponse(stream())
 
