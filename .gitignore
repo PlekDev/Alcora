@@ -1,0 +1,32 @@
+# Secretos
+.env
+
+# Datos de usuarios y estado local
+data/uploads/
+*.sqlite
+*.sqlite3
+*.db
+data/chroma/
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+.mypy_cache/
+.ruff_cache/
+.pytest_cache/
+*.egg-info/
+dist/
+build/
+
+# Frontend
+frontend/node_modules/
+frontend/.next/
+
+# Salidas generadas
+salidas/
+
+# Editor / SO
+.vscode/
+.idea/
+.DS_Store
