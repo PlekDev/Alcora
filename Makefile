@@ -1,4 +1,4 @@
-.PHONY: setup check lint typecheck test ejemplo api front evaluar
+.PHONY: setup check lint typecheck test ejemplo api front evaluar docker
 
 setup:
 	uv python install 3.11
@@ -28,3 +28,6 @@ front:
 
 evaluar:
 	uv run python -m alcora.evaluar
+
+docker:
+	docker compose up --build
