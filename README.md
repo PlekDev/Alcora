@@ -1,94 +1,139 @@
 # Alcora
 
-**Asistente de autogestión legal.** Una persona cuenta su problema, sube sus pruebas y sale con su reclamación lista para presentar: carta, cronología con anexos y borrador de queja. Varios agentes hechos con LangGraph hacen el trabajo; la persona solo aprueba las decisiones importantes.
+**Tu reclamación legal, lista para presentar, sin pagar un abogado.**
 
-> **Alcora no sustituye a un abogado.** Es una herramienta de autogestión. El aviso aparece en la interfaz y en cada documento que genera. No se envía nada: los documentos quedan listos para que la persona decida qué hacer con ellos.
+Alcora es un asistente de autogestión legal hecho con agentes de IA. Cuentas tu problema como se lo contarías a un amigo, subes tus pruebas (el contrato, las capturas del chat, las fotos) y en minutos tienes tu carta de reclamación, una cronología de los hechos con cada prueba anexada y, si aplica, el borrador de tu queja ante Profeco. Tú solo apruebas lo importante; el resto lo hacen nueve agentes que trabajan en equipo.
+
+> Alcora es una herramienta de autogestión y **no sustituye a un abogado**. El aviso está en la interfaz y en cada documento. No se envía nada: los documentos quedan listos para que tú decidas qué hacer con ellos.
 
 ---
+
+## El problema
+
+Te mudas y el arrendador se queda con tus $15,000 de depósito «por reparaciones» que nunca existieron. La tienda en línea te cobró una lavadora que jamás llegó. Entregaste un trabajo y el cliente dejó de contestar.
+
+Son problemas pequeños para un despacho y enormes para quien los vive. Contratar a un abogado cuesta más de lo que se reclama, así que casi todos se rinden. La ley ya está de su lado; lo que les falta es saber qué artículo aplica, cómo se escribe un requerimiento formal y cómo ordenar sus pruebas para que alguien las tome en serio.
+
+**Alcora hace ese trabajo en minutos.**
 
 ## Qué casos atiende
 
-| Caso | Situación | Ley aplicable | Documentos que genera |
+| Caso | Situación | Ley aplicable | Documentos |
 |---|---|---|---|
-| **Renta** | El arrendador no devuelve el depósito en garantía (Jalisco, Guadalajara y zona metropolitana) | Código Civil del Estado de Jalisco | Carta de requerimiento, cronología con anexos, mensaje corto (WhatsApp o correo) |
-| **Consumidor** | Compra que no llegó, producto defectuoso, garantía no respetada o cobro indebido | Ley Federal de Protección al Consumidor | Reclamo al proveedor, borrador de queja para Profeco, cronología con anexos |
-| **Servicios** | El cliente o contratante no le paga a quien prestó un servicio independiente (Jalisco) | Código Civil del Estado de Jalisco | Requerimiento de pago, cronología con anexos, mensaje corto |
+| 🏠 **Renta** | El arrendador no devuelve el depósito en garantía (Guadalajara y zona metropolitana) | Código Civil del Estado de Jalisco | Carta de requerimiento, cronología con anexos, mensaje corto para WhatsApp o correo |
+| 🛒 **Consumidor** | Compra que no llegó, producto defectuoso, garantía no respetada o cobro indebido | Ley Federal de Protección al Consumidor | Reclamo al proveedor, borrador de queja para Profeco, cronología con anexos |
+| 💼 **Servicios** | El cliente no te paga un trabajo independiente que ya entregaste (Jalisco) | Código Civil del Estado de Jalisco | Requerimiento de pago, cronología con anexos, mensaje corto |
 
-**Fuera de alcance:** asuntos penales, familiares, laborales (despido, finiquito) y montos muy altos. Alcora lo detecta, lo dice y recomienda asesoría profesional o una clínica jurídica gratuita.
+Si el caso es penal, familiar o laboral, Alcora no improvisa: lo detecta, lo explica y te recomienda asesoría profesional o una clínica jurídica gratuita.
 
 ---
 
-## Cómo funciona
+## Así se usa
+
+1. **Cuentas tu problema** en el chat, con tus palabras. El entrevistador te pregunta solo lo que falta (monto, fechas, con quién es el problema) y nunca repite preguntas.
+2. **Subes tus pruebas:** PDFs, capturas de pantalla, fotos. Pueden estar torcidas o borrosas.
+3. **Ves a los agentes trabajar en vivo.** Un panel muestra cada agente, qué está haciendo y cuánto tardó.
+4. **Revisas la estrategia:** la ruta a seguir, cuánto reclamar, los plazos y los riesgos, con los artículos de ley que la respaldan. Cada hecho de la cronología se abre con un clic para ver la prueba que lo sostiene.
+5. **Apruebas o pides ajustes.** Nada se redacta sin tu visto bueno.
+6. **Descargas tus documentos en PDF**, con las pruebas anexadas y numeradas.
+
+---
+
+## Cómo funciona por dentro
+
+Alcora es un grafo de [LangGraph](https://github.com/langchain-ai/langgraph) con nueve agentes especializados. Cada uno hace una sola cosa y le pasa su resultado al siguiente a través de un estado compartido y tipado.
 
 ```
-entrevistador ──(faltan datos: espera al usuario, máx. 3 turnos)──► FIN del turno
-      ▼
-clasificador ──(fuera de alcance)──► derivación ──► FIN
-      │
-      ├──► analista de evidencia ──┐   (en paralelo)
-      └──► investigador legal ─────┤
+                    ┌──────────────────────────────┐
+                    │  entrevistador               │◄── tú, en el chat
+                    └──────────────┬───────────────┘
                                    ▼
-                              estratega
+                    ┌──────────────────────────────┐   fuera de alcance
+                    │  clasificador                │──────────────────► derivación
+                    └──────────────┬───────────────┘
+                     ┌─────────────┴──────────────┐
+                     ▼          en paralelo       ▼
+        ┌────────────────────────┐   ┌────────────────────────┐
+        │  analista de evidencia │   │  investigador legal    │
+        └────────────┬───────────┘   └────────────┬───────────┘
+                     └─────────────┬──────────────┘
                                    ▼
-                    aprobación del usuario (interrupt)
+                    ┌──────────────────────────────┐
+                    │  estratega                   │
+                    └──────────────┬───────────────┘
                                    ▼
-                              redactor ◄──(rechazo, máx. 2 vueltas)──┐
-                                   ▼                                 │
-                              revisor ───────────────────────────────┘
+                    ┌──────────────────────────────┐
+                    │  aprobación (tú)             │◄── el grafo se pausa
+                    └──────────────┬───────────────┘
                                    ▼
-                          entrega (PDFs) ──► FIN
+                    ┌──────────────────────────────┐
+                    │  redactor                    │◄─────┐
+                    └──────────────┬───────────────┘      │ rechazo
+                                   ▼                      │ (máx. 2 vueltas)
+                    ┌──────────────────────────────┐      │
+                    │  revisor                     │──────┘
+                    └──────────────┬───────────────┘
+                                   ▼
+                    ┌──────────────────────────────┐
+                    │  entrega: PDFs con anexos    │
+                    └──────────────────────────────┘
 ```
+
+### Los nueve agentes
 
 | Agente | Qué hace |
 |---|---|
-| Entrevistador | Conversa hasta tener los datos mínimos del caso, sin repetir preguntas |
-| Clasificador | Decide `renta`, `consumidor`, `servicios` o `fuera_de_alcance`. Palabras clave primero; el LLM solo si no hay señal clara |
-| Analista de evidencia | Lee PDFs, fotos y capturas. Cada hecho guarda archivo, página y cita literal |
-| Investigador legal | Busca en la base legal verificada (RAG local). **Solo cita lo que está en `data/legal/`** |
-| Estratega | Ruta, monto a reclamar, plazos y riesgos. Montos y plazos se calculan en Python |
-| Aprobación | Pausa el grafo hasta que la persona aprueba o pide ajustes |
-| Redactor | Llena las plantillas de cada documento a partir de la cronología |
-| Revisor | Verifica en Python citas, fechas, montos y que cada hecho tenga evidencia |
-| Entrega | Arma los PDFs con anexos numerados, huella SHA-256 de cada anexo y aviso legal |
+| **Entrevistador** | Conversa contigo y va llenando los datos mínimos de cada tipo de caso. Reconoce las ciudades de la zona metropolitana de Guadalajara y acumula lo que dices entre mensajes |
+| **Clasificador** | Decide si el caso es de renta, consumidor, servicios o está fuera de alcance. Usa reglas en Python para lo claro y el LLM solo cuando hay ambigüedad |
+| **Analista de evidencia** | Lee cada página de tus PDFs y cada imagen. Extrae hechos con fecha, monto y la **cita literal** del documento, y descarta cualquier cita que no aparezca de verdad en el texto |
+| **Investigador legal** | Busca los artículos que aplican en una base vectorial local con textos legales verificados. **No puede citar nada que no esté en esa base** |
+| **Estratega** | Propone la ruta (carta, conciliación, queja o vía civil), calcula el monto y los plazos legales en Python e identifica riesgos. Si pides ajustes, los incorpora |
+| **Aprobación** | Pausa el grafo y espera tu decisión. El estado queda guardado, así que puedes volver después |
+| **Redactor** | Llena las plantillas de cada documento a partir de la cronología. Si el revisor encuentra algo, lo corrige en una segunda vuelta |
+| **Revisor** | Comprueba en Python cada cita contra la base legal, cada fecha, cada monto y que todo hecho tenga una prueba detrás. Rechaza cualquier artículo inventado |
+| **Entrega** | Genera los PDFs finales: anexos numerados, la huella SHA-256 de cada prueba y el aviso legal en cada hoja |
 
-**Reglas de diseño**
-- **Python decide; el LLM extrae y redacta.** Fechas, plazos, montos y comparaciones se calculan en código.
-- **Ninguna cita legal sale de la memoria del modelo.** Todas vienen de `data/legal/fuentes.json`, con URL oficial y fecha de consulta.
-- **Todo hecho lleva evidencia.** Lo que se leyó de una imagen sin poder confirmarse queda marcado «POR CONFIRMAR».
-- **La demo no se cae por el LLM.** Cada agente tiene una ruta sin LLM y, si un agente falla, el grafo usa su versión de respaldo.
+### Por qué puedes confiar en lo que genera
+
+Un documento legal con un artículo inventado es peor que no tener documento. Alcora está construido para que eso no pase:
+
+- **El LLM extrae y redacta; Python decide.** Montos, plazos, fechas y comparaciones se calculan en código, nunca se le piden al modelo.
+- **Cero citas de memoria.** Todo artículo sale de `data/legal/fuentes.json`, copiado de fuentes oficiales con URL y fecha de consulta. El revisor rechaza cualquier artículo que no esté ahí.
+- **Cada hecho tiene su prueba.** Cada línea de la cronología apunta al archivo, la página y la cita de donde salió.
+- **Candados contra alteraciones de la IA.** La descripción de un hecho no puede traer fechas ni montos que no estén en su cita. Lo que se leyó de una foto y no se pudo confirmar con OCR queda marcado «POR CONFIRMAR» hasta que tú lo revises.
+- **Pruebas difíciles, bien leídas.** Antes de mandar una foto al modelo se corrige su orientación, se amplía, se le sube el contraste y se afila. El anexo del PDF sigue siendo el archivo original.
+- **No se cae.** Si el LLM falla o no hay conexión, cada agente tiene una ruta en Python y el grafo usa una versión de respaldo. El caso siempre llega al final.
+
+### La plataforma
+
+- **Backend:** Python 3.11, LangGraph, FastAPI y Pydantic. El grafo se guarda con un checkpointer de SQLite, así que un caso puede pausarse en la aprobación y retomarse.
+- **En vivo:** cada agente emite eventos que la API transmite al navegador por SSE.
+- **LLM intercambiable:** Gemini, Claude u OpenAI, configurable desde `.env`. Temperatura 0 y respuestas validadas con Pydantic, con un reintento.
+- **RAG local:** ChromaDB con embeddings deterministas, sin descargas ni servicios externos.
+- **Documentos:** plantillas HTML con Jinja2, convertidas a PDF con WeasyPrint y ensambladas con PyMuPDF.
+- **Frontend:** Next.js 16, React 19, TypeScript y Tailwind CSS 4. Funciona también en modo demostración, sin backend.
 
 ---
 
 ## Arranque rápido
 
-**Requisitos:** [uv](https://docs.astral.sh/uv/), Node.js 20.9 o más reciente y Pango (lo usa WeasyPrint para los PDFs).
-
-```bash
-# Pango: Ubuntu/Debian
-sudo apt install libpango-1.0-0 libpangoft2-1.0-0
-# Pango: macOS
-brew install pango
-```
+**Requisitos:** [uv](https://docs.astral.sh/uv/), Node.js 20.9 o más reciente y Pango, que usa WeasyPrint para los PDFs (`sudo apt install libpango-1.0-0 libpangoft2-1.0-0` en Ubuntu, `brew install pango` en macOS).
 
 ```bash
 make setup     # Python 3.11, dependencias y .env (a partir de .env.example)
-make check     # lo mismo que el CI: ruff, mypy y pytest
+make check     # ruff, mypy y pytest, igual que el CI
 make ejemplo   # casos ficticios de punta a punta en la terminal
 make api       # API en http://127.0.0.1:8000 (documentación en /docs)
 make front     # interfaz en http://localhost:3000
 make evaluar   # reporte de aciertos contra evaluacion/casos.json
-make docker    # API en un contenedor (docker compose)
+make docker    # API en un contenedor
 ```
 
-La primera vez, instala también el frontend:
-
-```bash
-cd frontend && npm install
-```
+La primera vez, instala también el frontend con `cd frontend && npm install`.
 
 ### Configurar el LLM
 
-Edita `.env` (nunca lo subas al repo):
+En `.env` (nunca se sube al repo):
 
 ```bash
 LLM_PROVIDER=google            # google (Gemini), anthropic u openai
@@ -96,23 +141,20 @@ LLM_MODEL=gemini-3.5-flash-lite
 GOOGLE_API_KEY=tu-llave
 ```
 
-| Modo | Cómo se activa | Qué pasa |
-|---|---|---|
-| Con LLM | Hay llave del proveedor en `.env` | Todos los agentes usan el modelo |
-| Sin LLM | Sin llave, o `LLM_ENABLED=false` | Cada agente usa su ruta en Python. Sirve para desarrollar y como respaldo en la demo |
+Sin llave, o con `LLM_ENABLED=false`, Alcora corre completo en modo sin LLM. `GET /salud` dice qué modo está activo.
 
-`GET /salud` dice qué modo está activo.
+Para leer fotos con OCR de respaldo, instala Tesseract con español: `sudo apt install tesseract-ocr tesseract-ocr-spa` (opcional).
 
 ### Conectar la interfaz con la API
 
-El frontend arranca en modo simulado (datos ficticios, sin backend). Para usar la API real, crea `frontend/.env.local`:
+Crea `frontend/.env.local`:
 
 ```bash
 NEXT_PUBLIC_API_MODE=api
 NEXT_PUBLIC_API_URL=http://127.0.0.1:8000
 ```
 
-Las llaves del LLM nunca van en el frontend: todo lo que empieza con `NEXT_PUBLIC_` termina en el navegador.
+Sin este archivo, la interfaz corre en modo demostración con datos ficticios.
 
 ---
 
@@ -120,21 +162,40 @@ Las llaves del LLM nunca van en el frontend: todo lo que empieza con `NEXT_PUBLI
 
 | Método y ruta | Qué hace |
 |---|---|
-| `POST /casos` | Crea un caso → `{case_id}` |
-| `POST /casos/{id}/archivos` | Sube una prueba (multipart, campo `archivo`). PDF, PNG, JPEG, WebP o texto, máx. 20 MB |
-| `POST /casos/{id}/mensajes` | Envía un mensaje `{contenido}`. Corre en segundo plano (202) |
-| `POST /casos/{id}/aprobacion` | Aprueba o pide ajustes a la estrategia `{aprobado, comentarios}` |
-| `GET /casos/{id}` | Estado del caso: llaves de `AlcoraState`, más `estado` y `fase` |
+| `POST /casos` | Crea un caso |
+| `POST /casos/{id}/archivos` | Sube una prueba (PDF, PNG, JPEG, WebP o texto, hasta 20 MB) |
+| `POST /casos/{id}/mensajes` | Envía un mensaje al chat |
+| `POST /casos/{id}/aprobacion` | Aprueba la estrategia o pide ajustes |
+| `GET /casos/{id}` | Estado completo del caso |
 | `GET /casos/{id}/eventos` | Eventos en vivo de los agentes (SSE) |
 | `GET /casos/{id}/entregables/{nombre}` | Descarga un documento |
-| `DELETE /casos/{id}` | Borra el caso y sus archivos |
+| `DELETE /casos/{id}` | Borra el caso y todos sus archivos |
 | `GET /salud` | Estado de la API y modo del LLM |
 
-Formato de cada evento SSE:
+Cada evento del panel de agentes:
 
 ```json
 {"agente": "analista_evidencia", "estado": "en_curso|listo|error", "mensaje": "Leí 3 archivos", "ms": 1840}
 ```
+
+---
+
+## Calidad
+
+**91 pruebas automáticas** cubren cada agente, el grafo, la API, la generación de PDFs y el flujo de punta a punta. Corren en cada PR con GitHub Actions, junto con `ruff` y `mypy` en modo estricto.
+
+**Evaluación** con 12 casos etiquetados de renta, consumidor, servicios y fuera de alcance (`make evaluar`):
+
+| Métrica | Resultado |
+|---|---|
+| Clasificación correcta | **12/12** |
+| Citas verificadas contra la base legal | **12/12** |
+| Estrategia coherente | **12/12** |
+| El revisor bloquea citas inventadas | **12/12** |
+
+**Base legal verificada:** 32 fragmentos copiados de fuentes oficiales, cada uno con su URL y fecha de consulta: 17 del Código Civil del Estado de Jalisco y 15 de la Ley Federal de Protección al Consumidor.
+
+**Privacidad:** el repo solo contiene datos ficticios. Las llaves, los archivos subidos y los documentos generados nunca se suben, y borrar un caso elimina todo lo suyo.
 
 ---
 
@@ -145,76 +206,31 @@ Formato de cada evento SSE:
 │   ├── models/schemas.py        # contrato de datos: AlcoraState y modelos
 │   ├── graph/                   # grafo, aristas, nodos de respaldo y adaptadores
 │   ├── agents/                  # un archivo por agente
-│   ├── prompts/                 # un .md por agente
+│   ├── prompts/                 # un prompt por agente
 │   ├── rag/                     # base vectorial local sobre data/legal/
-│   ├── documents/               # lectura de PDFs e imágenes, cronología, PDFs finales
-│   ├── api/                     # FastAPI, servicio de casos y bus de eventos SSE
+│   ├── documents/               # lectura de PDFs e imágenes, cronología y PDFs finales
+│   ├── api/                     # FastAPI, servicio de casos y eventos SSE
 │   ├── llm.py · config.py       # acceso al LLM y configuración
 │   ├── demo.py                  # casos ficticios (make ejemplo)
 │   └── evaluar.py               # make evaluar
 ├── data/
 │   ├── legal/fuentes.json       # textos legales verificados con su fuente
-│   ├── templates/               # plantillas HTML de cada documento
-│   └── demo/                    # archivos ficticios para la demo
-├── frontend/                    # Next.js (ver frontend/README.md)
+│   ├── templates/               # plantillas de cada documento
+│   └── demo/                    # pruebas ficticias para la demo
+├── frontend/                    # interfaz en Next.js
 ├── evaluacion/casos.json        # casos de prueba etiquetados
-├── tests/                       # pruebas de Python
+├── tests/                       # pruebas automáticas
 ├── pitch/                       # guion del pitch y recorrido de la demo
-├── estado/                      # avance de cada persona
-├── PLAN.md                      # plan de trabajo del hackathon
 └── Dockerfile · compose.yaml
 ```
 
 ---
 
-## Calidad
-
-- **91 pruebas** (`make check`): agentes, grafo, API, integración de punta a punta y generación de PDFs. Ninguna llama a un LLM real.
-- **Evaluación** (`make evaluar`, 12 casos: renta, consumidor, servicios y fuera de alcance):
-
-| Métrica | Resultado |
-|---|---|
-| Clasificación correcta | 12/12 |
-| Citas verificadas contra la base legal | 12/12 |
-| Estrategia coherente | 12/12 |
-| El revisor bloquea citas inventadas | 12/12 |
-
-La evaluación corre sin LLM, así que mide la parte determinista (Python, RAG y reglas).
-
-## Base legal
-
-32 fragmentos copiados de fuentes oficiales, cada uno con URL y fecha de consulta:
-
-| Ley | Fragmentos | Casos |
-|---|---|---|
-| Código Civil del Estado de Jalisco | 17 | Renta y servicios |
-| Ley Federal de Protección al Consumidor | 15 | Consumidor |
-
-## Datos y privacidad
-
-- En el repo solo hay datos **ficticios**: los archivos de `data/demo/` dicen «DOCUMENTO FICTICIO PARA DEMOSTRACIÓN».
-- `.env`, los archivos subidos (`data/uploads/`), las bases SQLite y los documentos generados están en `.gitignore`.
-- La API limita tamaño y tipo de archivo, y `DELETE /casos/{id}` borra todo lo del caso.
-
----
-
-## Limitaciones conocidas
-
-- **Con LLM real solo se probó el clasificador** (Gemini). El caso completo hace entre 8 y 15 llamadas; con el plan gratuito de Gemini puede topar con el límite por minuto.
-- **Sin LLM**, el analista no lee fotos (necesita visión) y el entrevistador extrae menos datos; lo que falte aparece marcado en los documentos, por ejemplo `[NOMBRE DEL ARRENDADOR]`.
-- **Queja de Profeco:** la plantilla usa secciones genéricas; los campos exactos del formato oficial están pendientes de verificar y el documento lo avisa.
-- **Servicios** no tiene archivos de demo todavía.
-- El OCR de respaldo para fotos necesita Tesseract con el idioma `spa` (opcional): `sudo apt install tesseract-ocr tesseract-ocr-spa`.
-
----
-
 ## Equipo
 
-| Persona | Responsable de |
-|---|---|
-| Persona 1 · líder técnico | Contrato de datos, grafo, clasificador, LLM, API, CI e integración |
-| Persona 2 · razonamiento y ley | Entrevistador, investigador legal, estratega, revisor, base legal, RAG y evaluación |
-| Persona 3 · evidencia y documentos | Analista de evidencia, cronología, redactor, plantillas, PDFs y archivos de demo |
-| Persona 4 · producto y pitch | Interfaz, textos, demo, pitch y video |
-
-Cómo se trabaja en el repo (ramas, PRs, reglas para asistentes de código): [`PLAN.md`](PLAN.md).
+| Integrante | Rol | Qué construyó |
+|---|---|---|
+| **Andrés Guzmán** | Líder técnico · Backend e integración | Arquitectura del grafo en LangGraph, contrato de datos, clasificador, capa de LLM con modo sin LLM y respaldos por agente, API con FastAPI y streaming SSE, CI, Docker e integración de todos los agentes |
+| **Carlos Gloria** | Agentes de razonamiento y base legal | Entrevistador, investigador legal, estratega y revisor; base legal verificada, RAG con ChromaDB, caso de servicios y sistema de evaluación |
+| **Jessica Cordero** | Agentes de evidencia y generación de documentos | Analista de evidencia con visión y OCR, preprocesamiento de imágenes, cronología, redactor, plantillas, PDFs con anexos y huellas SHA-256, y pruebas ficticias de la demo |
+| **Eilyn Resendez** | Frontend y producto | Interfaz en Next.js: chat con carga de pruebas, panel de agentes en vivo, revisión de estrategia, visor de evidencia y documentos; modo demostración, textos y pitch |
