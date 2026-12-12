@@ -140,6 +140,40 @@
       "expected_deliverables": ["reclamo_proveedor", "queja_profeco", "cronologia"]
     },
     {
+      "id": "eval-servicios-01",
+      "expected_type": "servicios",
+      "messages": [
+        "Me contrataron en Guadalajara para dar 4 sesiones de capacitación y el contratador Consultora Ficticia no me paga mis $8,000 de honorarios desde el 2026-11-01."
+      ],
+      "facts": {
+        "summary": "El contratador no paga $8,000 MXN de honorarios por 4 sesiones de capacitación prestadas en Guadalajara.",
+        "state": "Jalisco",
+        "city": "Guadalajara",
+        "counterparty": "Consultora Ficticia S.A. de C.V.",
+        "amount_mxn": "8000",
+        "end_date": "2026-11-01"
+      },
+      "expected_citations": ["ccjal-2254", "ccjal-2255", "ccjal-2271", "ccjal-2274"],
+      "expected_deliverables": ["requerimiento_pago", "cronologia", "mensaje_corto"]
+    },
+    {
+      "id": "eval-servicios-02",
+      "expected_type": "servicios",
+      "messages": [
+        "Entregué un proyecto de diseño freelance en Zapopan el 2026-10-20 y el cliente Estudio Norte Ficticio me debe $14,500 de honorarios y no me paga."
+      ],
+      "facts": {
+        "summary": "Proyecto entregado en Zapopan sin pago de honorarios por $14,500 MXN por parte del contratador.",
+        "state": "Jalisco",
+        "city": "Zapopan",
+        "counterparty": "Estudio Norte Ficticio",
+        "amount_mxn": "14500",
+        "end_date": "2026-10-20"
+      },
+      "expected_citations": ["ccjal-2271", "ccjal-2274", "ccjal-2284"],
+      "expected_deliverables": ["requerimiento_pago", "cronologia", "mensaje_corto"]
+    },
+    {
       "id": "eval-fuera-01",
       "expected_type": "fuera_de_alcance",
       "messages": [

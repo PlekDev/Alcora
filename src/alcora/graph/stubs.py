@@ -35,6 +35,7 @@ class Node(Protocol):
 DELIVERABLES: dict[str, list[DraftKind]] = {
     "renta": ["carta_requerimiento", "cronologia", "mensaje_corto"],
     "consumidor": ["reclamo_proveedor", "queja_profeco", "cronologia"],
+    "servicios": ["requerimiento_pago", "cronologia", "mensaje_corto"],
 }
 
 

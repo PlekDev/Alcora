@@ -36,6 +36,11 @@ DOCS: dict[str, list[tuple[Kind, str, str]]] = {
         ("queja_profeco", "Borrador de queja ante Profeco", "queja_profeco.html"),
         ("cronologia", "Cronología de hechos", "cronologia.html"),
     ],
+    "servicios": [
+        ("requerimiento_pago", "Carta de requerimiento de pago", "requerimiento_pago.html"),
+        ("mensaje", "Mensaje corto", "mensaje_servicios.txt"),
+        ("cronologia", "Cronología de hechos", "cronologia.html"),
+    ],
 }
 
 LABELS = {
@@ -46,10 +51,12 @@ LABELS = {
     "correo": "CORREO",
     "telefono": "TELÉFONO",
     "fecha_salida": "FECHA DE ENTREGA DEL INMUEBLE",
+    "fecha_servicio": "FECHA DEL SERVICIO O VENCIMIENTO",
     "proveedor": "NOMBRE DEL PROVEEDOR",
     "domicilio_proveedor": "DOMICILIO DEL PROVEEDOR",
     "pedido": "NÚMERO DE PEDIDO",
     "producto": "PRODUCTO O SERVICIO",
+    "servicio_prestado": "SERVICIO O PROYECTO PRESTADO",
 }
 
 
@@ -57,6 +64,7 @@ ARTICLES = {"el", "la", "los", "las", "un", "una", "se"}
 ROLES = {
     "renta": ("arrendataria", "arrendatario", "arrendatario(a)"),
     "consumidor": ("consumidora", "consumidor", "consumidor(a)"),
+    "servicios": ("prestadora de servicios", "prestador de servicios", "prestador(a) de servicios"),
 }
 FEM = {"f", "femenino", "mujer"}
 MASC = {"m", "masculino", "hombre"}
@@ -191,8 +199,11 @@ def context(
     labels = dict(LABELS)
     if state.get("case_type") == "consumidor":
         labels["contraparte"] = "NOMBRE DEL PROVEEDOR"
+    elif state.get("case_type") == "servicios":
+        labels["contraparte"] = "NOMBRE DEL CONTRATADOR O CLIENTE"
     vals = {k: case.get(k) for k in labels}
     vals["fecha_salida"] = _day(case.get("fecha_salida"))
+    vals["fecha_servicio"] = _day(case.get("fecha_servicio"))
     paths = {Path(p).name: p for p in state.get("files", [])}
     return {
         "v": vals,

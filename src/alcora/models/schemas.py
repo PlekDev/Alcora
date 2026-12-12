@@ -21,7 +21,7 @@ from langchain_core.messages import AnyMessage
 from langgraph.graph.message import add_messages
 from pydantic import BaseModel, Field
 
-CaseType = Literal["renta", "consumidor", "fuera_de_alcance"]
+CaseType = Literal["renta", "consumidor", "servicios", "fuera_de_alcance"]
 
 AgentName = Literal[
     "entrevistador",
@@ -40,10 +40,11 @@ EventStatus = Literal["en_curso", "listo", "error"]
 
 DraftKind = Literal[
     "carta_requerimiento",  # renta: carta al arrendador
-    "mensaje_corto",  # renta: WhatsApp o correo
+    "requerimiento_pago",  # servicios: carta de cobro al contratador/cliente
+    "mensaje_corto",  # renta y servicios: WhatsApp o correo
     "reclamo_proveedor",  # consumidor: reclamo directo al proveedor
     "queja_profeco",  # consumidor: borrador de queja para Profeco
-    "cronologia",  # ambos: cronología con anexos
+    "cronologia",  # todos: cronología con anexos
 ]
 
 

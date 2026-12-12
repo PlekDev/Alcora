@@ -32,7 +32,7 @@ class LegalFragment(BaseModel):
     """Fragmento verificado de una fuente oficial en `data/legal/fuentes.json`."""
 
     citation_id: str
-    case_type: Literal["renta", "consumidor"]
+    case_type: Literal["renta", "consumidor", "servicios"]
     law: str
     article: str
     title: str
@@ -149,7 +149,7 @@ class LegalRetriever:
     def search(
         self,
         query: str,
-        case_type: Literal["renta", "consumidor"] | None = None,
+        case_type: Literal["renta", "consumidor", "servicios"] | None = None,
         top_k: int = 5,
     ) -> list[LegalFragment]:
         """Busca hasta `top_k` fragmentos verificados relevantes para `query`."""

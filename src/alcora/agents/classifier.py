@@ -44,7 +44,7 @@ OUT_OF_SCOPE = [
     "herencia",
     "testamento",
     "violencia familiar",
-    # laboral
+    # laboral subordinado (despido/prestaciones LFT)
     "despido",
     "despidieron",
     "despidio",
@@ -53,14 +53,8 @@ OUT_OF_SCOPE = [
     "liquidacion",
     "patron",
     "salario",
-    "sueldo",
-    "quincena",
-    "quincenas",
     "aguinaldo",
     "horas extras",
-    "contrato de trabajo",
-    "contrato laboral",
-    "en mi trabajo",
     "imss",
     "infonavit",
     "junta de conciliacion",
@@ -129,7 +123,33 @@ CONSUMIDOR = [
     "liverpool",
 ]
 
-# Palabras de consumidor que también se usan al hablar de un depósito de renta.
+SERVICIOS = [
+    "contratador",
+    "contratado",
+    "contratante",
+    "me contrato",
+    "me contrataron",
+    "prestacion de servicios",
+    "prestador de servicios",
+    "servicios profesionales",
+    "honorarios",
+    "freelance",
+    "sesiones",
+    "no me paga",
+    "no me pagan",
+    "no pago",
+    "me debe",
+    "me deben",
+    "proyecto entregado",
+    "trabajo entregado",
+    "obra terminada",
+    "factura vencida",
+    "recibo de honorarios",
+    "cliente no paga",
+    "cliente no me paga",
+]
+
+# Palabras de consumidor que también se usan al hablar de un depósito de renta o servicios.
 AMBIGUOUS = {
     "garantia",
     "garantias",
@@ -165,13 +185,22 @@ def classify_keywords(text: str) -> CaseType | None:
     if _count(norm, OUT_OF_SCOPE) > 0:
         return "fuera_de_alcance"
     renta = _count(norm, RENTA)
-    # "garantía", "devolución", etc. también aparecen en casos de renta ("devolución de la
-    # garantía"): solo cuentan para consumidor si no hay ninguna señal de renta.
-    consumidor_words = [w for w in CONSUMIDOR if w not in AMBIGUOUS] if renta else CONSUMIDOR
+    servicios = _count(norm, SERVICIOS)
+    # "garantía", "devolución", "factura", etc. también aparecen en renta o servicios:
+    # solo cuentan para consumidor si no hay señal de renta ni de servicios.
+    consumidor_words = (
+        [w for w in CONSUMIDOR if w not in AMBIGUOUS] if (renta or servicios) else CONSUMIDOR
+    )
     consumidor = _count(norm, consumidor_words)
-    if renta == consumidor:
+    scores: list[tuple[int, CaseType]] = [
+        (renta, "renta"),
+        (consumidor, "consumidor"),
+        (servicios, "servicios"),
+    ]
+    scores.sort(key=lambda pair: pair[0], reverse=True)
+    if scores[0][0] == 0 or scores[0][0] == scores[1][0]:
         return None
-    return "renta" if renta > consumidor else "consumidor"
+    return scores[0][1]
 
 
 def classify_llm(text: str) -> CaseType | None:

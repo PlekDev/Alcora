@@ -15,12 +15,17 @@ export const SCOPE_SUMMARY = [
     title: "Problemas con una compra",
     detail: "Un pedido que no llegó, un producto defectuoso, una garantía no respetada o un cobro indebido.",
   },
+  {
+    title: "Pago de servicios y honorarios",
+    detail: "Un contratador o cliente no te paga por un trabajo, sesiones o proyecto entregado. Solo Jalisco.",
+  },
 ] as const;
 
-export const OUT_OF_SCOPE_AREAS = "Asuntos penales, familiares, laborales o con montos muy altos.";
+export const OUT_OF_SCOPE_AREAS =
+  "Asuntos penales, familiares, despidos laborales (IMSS/finiquito) o montos muy altos.";
 
 export const RENTA_LAW_NOTE =
-  "En Jalisco no hay una ley de arrendamiento aparte: la renta se rige por el Código Civil del Estado de Jalisco.";
+  "En Jalisco, tanto el arrendamiento como el cobro de servicios y honorarios civiles se rigen por el Código Civil del Estado de Jalisco.";
 
 /** Fuente de un hecho que salió del chat y no de un archivo. */
 export const CHAT_SOURCE_LABEL = "Tu relato en la conversación";

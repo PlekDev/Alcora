@@ -212,9 +212,9 @@ export function normalizeCase(raw: unknown): CaseState {
   const state = isObj(raw.state) ? { ...raw.state, ...raw } : raw;
 
   const caseTypeRaw = str(pick(state, "case_type", "caseType", "tipo"));
-  const caseType: CaseType | null = (["renta", "consumidor", "fuera_de_alcance"] as const).includes(
-    caseTypeRaw as CaseType,
-  )
+  const caseType: CaseType | null = (
+    ["renta", "consumidor", "servicios", "fuera_de_alcance"] as const
+  ).includes(caseTypeRaw as CaseType)
     ? (caseTypeRaw as CaseType)
     : null;
 

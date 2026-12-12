@@ -24,6 +24,7 @@ from alcora.models.schemas import (
 DELIVERABLES_BY_TYPE: dict[str, list[DraftKind]] = {
     "renta": ["carta_requerimiento", "cronologia", "mensaje_corto"],
     "consumidor": ["reclamo_proveedor", "queja_profeco", "cronologia"],
+    "servicios": ["requerimiento_pago", "cronologia", "mensaje_corto"],
 }
 
 HIGH_AMOUNT_THRESHOLD_MXN = Decimal("200000")
@@ -129,6 +130,25 @@ def compute_deadlines(
             )
         return deadlines
 
+    if case_type == "servicios":
+        return [
+            Deadline(
+                description=(
+                    "Plazo sugerido de pago tras entregar la carta de requerimiento (10 días)"
+                ),
+                due_date=today + timedelta(days=10),
+                citation_id=_pick_citation_id(legal_basis, ["ccjal-2271", "ccjal-2284"]),
+            ),
+            Deadline(
+                description=(
+                    "Solicitar conciliación ante el Instituto de Justicia Alternativa "
+                    "del Estado de Jalisco (IJA) si no hay pago ni acuerdo"
+                ),
+                due_date=today + timedelta(days=15),
+                citation_id=_pick_citation_id(legal_basis, ["ccjal-2274"]),
+            ),
+        ]
+
     return []
 
 
@@ -160,6 +180,21 @@ def default_steps(case_type: str) -> list[str]:
                 "reposición, reembolso o bonificación."
             ),
         ]
+    if case_type == "servicios":
+        return [
+            (
+                "Enviar carta formal de requerimiento de pago y mensaje corto al contratador "
+                "adjuntando evidencia de los servicios o entregables cumplidos."
+            ),
+            (
+                "Si no paga ni responde en 10 días, solicitar conciliación gratuita ante el "
+                "Instituto de Justicia Alternativa del Estado de Jalisco (IJA)."
+            ),
+            (
+                "Si no hay acuerdo, valorar la vía civil en Jalisco (o el Centro de Conciliación "
+                "Laboral si existió relación laboral subordinada)."
+            ),
+        ]
     return ["Consultar asesoría jurídica profesional."]
 
 
@@ -183,6 +218,20 @@ def default_risks(
         risks.append(
             "El proveedor puede rechazar reclamaciones si no se cuenta con "
             "comprobante de compra o datos de contacto."
+        )
+    elif case_type == "servicios":
+        if facts is not None and facts.state and "jalisco" not in _normalize(facts.state):
+            risks.append(
+                "La cobertura civil de Alcora es solo para Jalisco "
+                f"(el caso menciona '{facts.state}')."
+            )
+        risks.append(
+            "El contratador podría alegar inconformidad con el servicio o falta de contrato "
+            "escrito; reúne mensajes, entregables y comprobantes de realización."
+        )
+        risks.append(
+            "Si existió subordinación laboral (horario fijo, jefe directo), corresponde acudir "
+            "al Centro de Conciliación Laboral en lugar de la vía civil."
         )
     if amount_claimed is not None and amount_claimed > HIGH_AMOUNT_THRESHOLD_MXN:
         risks.append(

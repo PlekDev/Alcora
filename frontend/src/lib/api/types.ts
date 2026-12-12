@@ -44,7 +44,7 @@ export interface AgentEvent {
 // Caso
 // ---------------------------------------------------------------------------
 
-export type CaseType = "renta" | "consumidor" | "fuera_de_alcance";
+export type CaseType = "renta" | "consumidor" | "servicios" | "fuera_de_alcance";
 
 /**
  * Fase del caso desde el punto de vista de la persona usuaria.

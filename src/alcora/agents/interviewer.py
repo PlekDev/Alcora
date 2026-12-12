@@ -15,7 +15,7 @@ from alcora.agents.classifier import classify_keywords
 from alcora.llm import load_prompt, try_structured_call
 from alcora.models.schemas import AlcoraState, CaseFacts
 
-CaseHint = Literal["renta", "consumidor", "fuera_de_alcance", "desconocido"]
+CaseHint = Literal["renta", "consumidor", "servicios", "fuera_de_alcance", "desconocido"]
 
 _JALISCO_CITIES: dict[str, str] = {
     "guadalajara": "Guadalajara",
@@ -49,9 +49,17 @@ _REL_DATE_RE = re.compile(
     re.IGNORECASE,
 )
 _COUNTERPARTY_RE = re.compile(
-    r"\b(?:arrendador(?:a)?|inmobiliaria|casero|casera|tienda|proveedor)\s+"
+    r"\b(?:arrendador(?:a)?|inmobiliaria|casero|casera|tienda|proveedor|contratador(?:a)?|contratante|cliente|empresa)\s+"
     r"(?:se\s+llama\s+|es\s+)?([A-ZÁÉÍÓÚÑ][\wÁÉÍÓÚÑáéíóúñ.]*"
     r"(?:\s+[A-ZÁÉÍÓÚÑ][\wÁÉÍÓÚÑáéíóúñ.]*){0,4})",
+)
+
+
+_EMAIL_RE = re.compile(r"\b[\w.+-]+@[\w-]+\.[\w.-]+\b")
+_PHONE_RE = re.compile(r"\b(?:\+?52\s*)?(\d{10})\b")
+_NAME_RE = re.compile(
+    r"\b(?:me\s+llamo|mi\s+nombre\s+es|soy)\s+([A-ZÁÉÍÓÚÑ][a-záéíóúñ]+"
+    r"(?:\s+[A-ZÁÉÍÓÚÑ][a-záéíóúñ]+){1,3})",
 )
 
 
@@ -139,6 +147,16 @@ def _fallback_extract(
     counterparty = cp_match.group(1).strip() if cp_match else None
 
     extra: dict[str, str] = {}
+    email_match = _EMAIL_RE.search(text)
+    if email_match:
+        extra["correo"] = email_match.group(0)
+    phone_match = _PHONE_RE.search(text)
+    if phone_match:
+        extra["telefono"] = phone_match.group(1)
+    name_match = _NAME_RE.search(text)
+    if name_match:
+        extra["nombre"] = name_match.group(1).strip()
+
     start_date: date | None = None
     end_date: date | None = None
     if hint == "renta":
@@ -149,6 +167,10 @@ def _fallback_extract(
         start_date = parsed_date
         if rel_date and parsed_date is None:
             extra["fecha_compra"] = rel_date
+    elif hint == "servicios":
+        end_date = parsed_date
+        if rel_date and parsed_date is None:
+            extra["fecha_servicio"] = rel_date
 
     # Si es una respuesta corta de 1 a 3 palabras (p. ej. "amazon") sin monto ni fecha,
     # puede ser el nombre directo de la tienda/arrendador que se acaba de preguntar.
@@ -202,31 +224,64 @@ def compute_missing_info(facts: CaseFacts, case_hint: CaseHint) -> list[str]:
     if case_hint == "desconocido":
         if not facts.summary.strip():
             return [
-                "descripción de tu problema (si es sobre renta en Jalisco o una compra/servicio)"
+                "descripción de tu problema (renta en Jalisco, compra/garantía o servicios impagos)"
             ]
-        return ["confirmar si el problema es sobre un contrato de renta o una compra/servicio"]
+        return ["confirmar si es sobre renta, una compra/garantía o servicios que no te pagaron"]
 
     missing: list[str] = []
     if case_hint == "renta":
         if not facts.state and not facts.city:
             missing.append("ciudad y estado donde está el inmueble")
+        if not facts.extra.get("domicilio"):
+            missing.append("dirección del inmueble rentado")
         if facts.amount_mxn is None and "monto" not in facts.extra:
             missing.append("monto del depósito en garantía (en pesos)")
         if not facts.counterparty and "arrendador" not in facts.extra:
             missing.append("nombre del arrendador o inmobiliaria")
         if facts.end_date is None and "fecha_salida" not in facts.extra:
             missing.append("fecha aproximada en que entregaste el inmueble")
+        if not facts.extra.get("estado_entrega"):
+            missing.append(
+                "si firmaron acta de entrega / devolviste llaves y qué respondió el arrendador"
+            )
+        if not facts.extra.get("nombre"):
+            missing.append("tu nombre completo y correo o teléfono para la carta")
+        return missing
+
+    if case_hint == "servicios":
+        if not facts.state and not facts.city:
+            missing.append("ciudad y estado donde prestaste el servicio")
+        if not facts.counterparty and "contratador" not in facts.extra:
+            missing.append("nombre del contratador o cliente que te debe el pago")
+        if not facts.extra.get("servicio_prestado"):
+            missing.append("qué servicio, sesiones o proyecto entregaste exactamente")
+        if facts.amount_mxn is None and "monto" not in facts.extra:
+            missing.append("monto total que te adeudan (en pesos)")
+        if facts.end_date is None and "fecha_servicio" not in facts.extra:
+            missing.append("fecha aproximada en que entregaste el trabajo o venció el pago")
+        if not facts.extra.get("acuerdo_pago"):
+            missing.append(
+                "si hay contrato, cotización o mensajes del acuerdo y qué respondió al cobrarle"
+            )
+        if not facts.extra.get("nombre"):
+            missing.append("tu nombre completo y correo o teléfono para la carta")
         return missing
 
     # consumidor
     if not facts.summary.strip():
         missing.append("qué ocurrió con el producto o servicio")
+    if not facts.extra.get("producto"):
+        missing.append("producto o servicio específico y número de pedido o ticket (si lo tienes)")
     if not facts.counterparty and "proveedor" not in facts.extra:
         missing.append("nombre de la tienda o proveedor")
     if facts.amount_mxn is None and "monto" not in facts.extra:
         missing.append("monto pagado o cobro reclamado (en pesos)")
     if facts.start_date is None and "fecha_compra" not in facts.extra:
         missing.append("fecha aproximada de la compra o del cobro")
+    if not facts.extra.get("contacto_previo"):
+        missing.append("si ya reclamaste al proveedor y qué te respondieron")
+    if not facts.extra.get("nombre"):
+        missing.append("tu nombre completo y domicilio o contacto para el reclamo y queja Profeco")
     return missing
 
 
@@ -256,12 +311,15 @@ def _build_question(missing_info: list[str], llm_question: str) -> str:
     if len(missing_info) == 1:
         fallback = f"Para continuar, ¿me podrías compartir el siguiente dato: {missing_info[0]}?"
     else:
-        bullets = "\n".join(f"- {item}" for item in missing_info)
-        fallback = f"Para preparar tu caso necesito unos datos más:\n{bullets}"
+        shown = missing_info[:4]
+        bullets = "\n".join(f"- {item}" for item in shown)
+        fallback = (
+            f"Para preparar un reclamo completo y profundo necesito unos datos más:\n{bullets}"
+        )
     cleaned = llm_question.strip()
-    if cleaned and all(
+    if cleaned and any(
         any(tok in _normalize(cleaned) for tok in _normalize(item).split() if len(tok) >= 4)
-        for item in missing_info
+        for item in missing_info[:4]
     ):
         return cleaned
     return fallback

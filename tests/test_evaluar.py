@@ -11,13 +11,13 @@ from alcora.graph import compile_graph, stubs
 
 def test_bateria_de_evaluacion_completa() -> None:
     report = run_evaluation(offline=True)
-    assert 6 <= report.total <= 10
+    assert report.total >= 10
     assert report.classifier_hits == report.total
     assert report.citations_hits == report.total
     assert report.strategy_hits == report.total
     assert report.reviewer_hits == report.total
     text = format_report(report)
-    assert "Clasificador: 10/10" in text
+    assert f"Clasificador: {report.total}/{report.total}" in text
 
 
 def test_integracion_parcial_en_grafo_con_nodos_reales_p2() -> None:

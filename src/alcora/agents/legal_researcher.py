@@ -52,10 +52,10 @@ def legal_researcher(
 ) -> dict[str, Any]:
     """Recupera citas legales literales y verificadas de `data/legal/fuentes.json`."""
     case_type = state.get("case_type")
-    if case_type not in ("renta", "consumidor"):
+    if case_type not in ("renta", "consumidor", "servicios"):
         return {"legal_basis": []}
 
-    typed_case: Literal["renta", "consumidor"] = case_type
+    typed_case: Literal["renta", "consumidor", "servicios"] = case_type
     facts = state.get("case_facts")
     query = _build_query(typed_case, facts)
 

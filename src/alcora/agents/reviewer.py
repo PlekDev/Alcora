@@ -30,7 +30,7 @@ _MONEY_RE = re.compile(r"\$\s*([0-9]{1,3}(?:,[0-9]{3})*(?:\.[0-9]{1,2})?|[0-9]+(
 _ISO_DATE_RE = re.compile(r"\b(\d{4})-(\d{2})-(\d{2})\b")
 _DMY_DATE_RE = re.compile(r"\b(\d{2})/(\d{2})/(\d{4})\b")
 
-_PLACEHOLDER_MARKERS = ("(borrador)", "todo:", "pendiente")
+_PLACEHOLDER_MARKERS = ("(borrador)", "todo:", "(pendiente)", "pendiente de verificar")
 
 
 class SemanticReview(BaseModel):

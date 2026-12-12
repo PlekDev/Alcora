@@ -20,7 +20,7 @@
 
 > Alcora es un asistente de autogestión legal. Le cuentas tu problema como se lo contarías a una amistad, subes tus pruebas y sales con tu **reclamación lista para presentar**: carta, cronología con anexos y, si aplica, el borrador de tu queja.
 >
-> Hoy cubrimos dos casos muy comunes: **depósitos de renta en Jalisco** y **problemas de compra ante Profeco**.
+> Hoy cubrimos tres casos muy comunes: **depósitos de renta en Jalisco**, **problemas de compra ante Profeco** y **pago de servicios u honorarios en Jalisco**.
 
 ## 0:45 – 2:05 · Demo en vivo (80 s)
 
@@ -41,7 +41,7 @@
 > - **Toda cita legal tiene fuente oficial**, y un agente revisor rechaza cualquier borrador con una cita que no exista.
 > - **Sabemos decir que no.** Si tu caso es laboral, familiar o penal, Alcora te lo dice y te manda con quien sí puede ayudarte.
 >
-> En nuestra evaluación, Alcora clasificó correctamente **10 de 10 casos de prueba** (B6), con el 100 % de citas respaldadas en la base legal verificada.
+> En nuestra evaluación, Alcora clasificó correctamente **12 de 12 casos de prueba** (B6), con el 100 % de citas respaldadas en la base legal verificada.
 
 ## 2:30 – 2:50 · Impacto y siguiente paso
 
@@ -67,6 +67,6 @@
 ## Pendientes antes de la versión final
 
 - [x] Sustituir todas las `[cifra: …]` por datos con fuente, o quitar la frase.
-- [x] Confirmar con Persona 2 el resultado de `make evaluar` (B6: 10/10).
+- [x] Confirmar con Persona 2 el resultado de `make evaluar` (B6: 12/12).
 - [x] Confirmar con Persona 3 que el PDF de la demo incluye anexos numerados y el aviso legal.
 - [ ] Ensayo 1 · Ensayo 2 · Ensayo 3 con la demo real (D6).

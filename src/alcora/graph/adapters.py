@@ -32,6 +32,7 @@ from alcora.models.schemas import (
 # Persona 3 llama "mensaje" a lo que en schemas.py es "mensaje_corto".
 _TO_P3_KIND: dict[DraftKind, p3.Kind] = {
     "carta_requerimiento": "carta_requerimiento",
+    "requerimiento_pago": "requerimiento_pago",
     "mensaje_corto": "mensaje",
     "reclamo_proveedor": "reclamo_proveedor",
     "queja_profeco": "queja_profeco",
@@ -60,6 +61,7 @@ def _case_facts(state: AlcoraState) -> dict[str, Any]:
     out.setdefault("contraparte", facts.counterparty)
     if facts.end_date:
         out.setdefault("fecha_salida", facts.end_date.isoformat())
+        out.setdefault("fecha_servicio", facts.end_date.isoformat())
     return out
 
 

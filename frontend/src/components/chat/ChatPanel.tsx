@@ -11,6 +11,7 @@ import { UploadList } from "./UploadList";
 const EXAMPLES = [
   "Me salí de mi departamento en Guadalajara hace 2 meses y no me regresan mis $12,000 de depósito.",
   "Compré un celular en línea hace un mes, pagué $3,500 y nunca llegó.",
+  "Di 4 sesiones de capacitación en Guadalajara y el contratador no me paga mis $6,000 de honorarios.",
 ];
 
 const READY_REPLY = "Ya subí mis pruebas";

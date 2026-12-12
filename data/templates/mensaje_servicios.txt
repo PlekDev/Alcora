@@ -1,0 +1,3 @@
+Buen día, {{ v.contraparte or "[NOMBRE DEL CONTRATADOR]" }}. Le escribe {{ v.nombre or "[NOMBRE COMPLETO]" }}, en seguimiento al pago adeudado por los servicios prestados{% if v.fecha_servicio %} (fecha de referencia: {{ v.fecha_servicio }}){% endif %}.
+Por este medio le solicito atentamente el pago de {{ monto_n or "[MONTO]" }}{% if plazo %} en un plazo de {{ plazo }} días naturales{% endif %}.
+Adicionalmente, le haré llegar una carta formal con el detalle de los hechos y las pruebas correspondientes. Quedo atento(a) a su respuesta. Saludos cordiales.

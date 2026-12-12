@@ -4,7 +4,14 @@ from typing import Literal
 
 from pydantic import BaseModel
 
-Kind = Literal["carta_requerimiento", "mensaje", "reclamo_proveedor", "queja_profeco", "cronologia"]
+Kind = Literal[
+    "carta_requerimiento",
+    "requerimiento_pago",
+    "mensaje",
+    "reclamo_proveedor",
+    "queja_profeco",
+    "cronologia",
+]
 
 
 class Fact(BaseModel):

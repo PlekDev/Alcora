@@ -35,7 +35,11 @@ def test_entrevistador_pregunta_solo_datos_faltantes_y_no_repite() -> None:
             "amount_mxn": None,
             "start_date": None,
             "end_date": "2026-10-01",
-            "extra": {},
+            "extra": {
+                "nombre": "Ana García",
+                "domicilio": "Calle Roble 45, Guadalajara",
+                "estado_entrega": "Entregué llaves y el depa quedó limpio",
+            },
             "follow_up_question": "",
         }
     )
@@ -97,7 +101,7 @@ def test_entrevistador_consumidor_pide_faltantes() -> None:
     )
     assert any("monto" in item for item in out["missing_info"])
     assert any("fecha" in item for item in out["missing_info"])
-    assert not any("proveedor" in item for item in out["missing_info"])
+    assert "nombre de la tienda o proveedor" not in out["missing_info"]
 
 
 def test_entrevistador_sin_llm_extrae_ciudad_monto_y_fecha() -> None:
@@ -120,7 +124,8 @@ def test_entrevistador_sin_llm_extrae_ciudad_monto_y_fecha() -> None:
     assert facts.amount_mxn == 12000
     assert facts.extra.get("fecha_salida") == "hace 2 meses"
     assert facts.counterparty == "Carlos Mendoza"
-    assert out["missing_info"] == []
+    assert any("domicilio" in m or "dirección" in m for m in out["missing_info"])
+    assert any("nombre" in m for m in out["missing_info"])
 
 
 def test_entrevistador_sin_llm_acepta_hace_un_mes_y_respuesta_corta() -> None:
@@ -135,7 +140,7 @@ def test_entrevistador_sin_llm_acepta_hace_un_mes_y_respuesta_corta() -> None:
         }
     )
     assert out1["case_facts"].extra.get("fecha_compra") == "hace un mes"
-    assert out1["missing_info"] == ["nombre de la tienda o proveedor"]
+    assert "nombre de la tienda o proveedor" in out1["missing_info"]
 
     out2 = interviewer(
         {
@@ -150,4 +155,4 @@ def test_entrevistador_sin_llm_acepta_hace_un_mes_y_respuesta_corta() -> None:
         }
     )
     assert out2["case_facts"].counterparty == "Amazon"
-    assert out2["missing_info"] == []
+    assert "nombre de la tienda o proveedor" not in out2["missing_info"]

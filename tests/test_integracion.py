@@ -26,6 +26,11 @@ RENTA_COMPLETA = {
     "amount_mxn": "12000",
     "start_date": "2025-01-01",
     "end_date": "2026-10-01",
+    "extra": {
+        "nombre": "Ana García",
+        "domicilio": "Av. Vallarta 123, Guadalajara",
+        "estado_entrega": "Entregué llaves y firmamos acta sin daños",
+    },
     "follow_up_question": "",
 }
 
