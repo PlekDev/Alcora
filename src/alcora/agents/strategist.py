@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import logging
 import unicodedata
 from datetime import date, timedelta
 from decimal import Decimal
@@ -11,7 +10,7 @@ from typing import Any
 from langchain_core.messages import HumanMessage, SystemMessage
 from pydantic import BaseModel, Field
 
-from alcora.llm import load_prompt, structured_call
+from alcora.llm import load_prompt, try_structured_call
 from alcora.models.schemas import (
     AlcoraState,
     CaseFacts,
@@ -21,8 +20,6 @@ from alcora.models.schemas import (
     Strategy,
     TimelineEvent,
 )
-
-log = logging.getLogger(__name__)
 
 DELIVERABLES_BY_TYPE: dict[str, list[DraftKind]] = {
     "renta": ["carta_requerimiento", "cronologia", "mensaje_corto"],
@@ -233,14 +230,14 @@ def strategist(state: AlcoraState) -> dict[str, Any]:
     steps = base_steps
     risks = base_risks
 
-    try:
-        draft = structured_call(
-            StrategyDraft,
-            [
-                SystemMessage(content=load_prompt("strategist")),
-                HumanMessage(content=prompt_body),
-            ],
-        )
+    draft = try_structured_call(
+        StrategyDraft,
+        [
+            SystemMessage(content=load_prompt("strategist")),
+            HumanMessage(content=prompt_body),
+        ],
+    )
+    if draft is not None:
         if draft.summary.strip():
             summary = draft.summary.strip()
         if draft.steps:
@@ -251,8 +248,6 @@ def strategist(state: AlcoraState) -> dict[str, Any]:
                 if mandatory not in merged_risks:
                     merged_risks.append(mandatory)
             risks = merged_risks
-    except Exception:
-        log.exception("El estratega LLM falló; se usa la estrategia determinista por defecto")
 
     return {
         "strategy": Strategy(

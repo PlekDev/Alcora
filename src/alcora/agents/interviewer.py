@@ -2,38 +2,56 @@
 
 from __future__ import annotations
 
-import logging
+import re
 import unicodedata
 from datetime import date
-from decimal import Decimal
+from decimal import Decimal, InvalidOperation
 from typing import Any, Literal
 
 from langchain_core.messages import AIMessage, HumanMessage, SystemMessage
 from pydantic import BaseModel, Field
 
 from alcora.agents.classifier import classify_keywords
-from alcora.llm import load_prompt, structured_call
+from alcora.llm import load_prompt, try_structured_call
 from alcora.models.schemas import AlcoraState, CaseFacts
-
-log = logging.getLogger(__name__)
 
 CaseHint = Literal["renta", "consumidor", "fuera_de_alcance", "desconocido"]
 
-_JALISCO_CITIES = {
-    "guadalajara",
-    "zapopan",
-    "tlaquepaque",
-    "san pedro tlaquepaque",
-    "tonala",
-    "tlajomulco",
-    "tlajomulco de zuniga",
-    "el salto",
-    "puerto vallarta",
-    "chapala",
-    "tepatitlan",
-    "lagos de moreno",
-    "ocotlan",
+_JALISCO_CITIES: dict[str, str] = {
+    "guadalajara": "Guadalajara",
+    "zapopan": "Zapopan",
+    "tlaquepaque": "Tlaquepaque",
+    "san pedro tlaquepaque": "San Pedro Tlaquepaque",
+    "tonala": "Tonalá",
+    "tlajomulco": "Tlajomulco de Zúñiga",
+    "tlajomulco de zuniga": "Tlajomulco de Zúñiga",
+    "el salto": "El Salto",
+    "puerto vallarta": "Puerto Vallarta",
+    "chapala": "Chapala",
+    "tepatitlan": "Tepatitlán",
+    "lagos de moreno": "Lagos de Moreno",
+    "ocotlan": "Ocotlán",
 }
+
+_AMOUNT_RE = re.compile(
+    r"(?:\$\s*([0-9]{1,3}(?:,[0-9]{3})+|[0-9]+)(?:\.[0-9]{1,2})?"
+    r"|([0-9]{1,3}(?:,[0-9]{3})+|[0-9]+(?:\.[0-9]{1,2})?)\s*(?:pesos|mxn)\b)",
+    re.IGNORECASE,
+)
+_ISO_DATE_RE = re.compile(r"\b(\d{4})-(\d{2})-(\d{2})\b")
+_DMY_DATE_RE = re.compile(r"\b(\d{1,2})/(\d{1,2})/(\d{4})\b")
+_REL_DATE_RE = re.compile(
+    r"\b(?:hace\s+\d+\s+(?:d[ií]as?|semanas?|mes(?:es)?|a[ñn]os?)"
+    r"|el\s+\d{1,2}\s+de\s+[a-záéíóú]+(?:\s+de\s+\d{4})?"
+    r"|en\s+(?:enero|febrero|marzo|abril|mayo|junio|julio|agosto|septiembre|"
+    r"octubre|noviembre|diciembre)(?:\s+de\s+\d{4})?)\b",
+    re.IGNORECASE,
+)
+_COUNTERPARTY_RE = re.compile(
+    r"\b(?:arrendador(?:a)?|inmobiliaria|casero|casera|tienda|proveedor)\s+"
+    r"(?:se\s+llama\s+|es\s+)?([A-ZÁÉÍÓÚÑ][\wÁÉÍÓÚÑáéíóúñ.]*"
+    r"(?:\s+[A-ZÁÉÍÓÚÑ][\wÁÉÍÓÚÑáéíóúñ.]*){0,4})",
+)
 
 
 class InterviewerOutput(BaseModel):
@@ -62,6 +80,81 @@ def _infer_state(facts: CaseFacts) -> CaseFacts:
     if facts.city and _normalize(facts.city).strip() in _JALISCO_CITIES:
         return facts.model_copy(update={"state": "Jalisco"})
     return facts
+
+
+def _extract_city(text: str) -> str | None:
+    norm = _normalize(text)
+    for key in sorted(_JALISCO_CITIES, key=len, reverse=True):
+        if re.search(rf"\b{re.escape(key)}\b", norm):
+            return _JALISCO_CITIES[key]
+    return None
+
+
+def _extract_amount(text: str) -> Decimal | None:
+    match = _AMOUNT_RE.search(text)
+    if not match:
+        return None
+    raw = (match.group(1) or match.group(2) or "").replace(",", "")
+    try:
+        value = Decimal(raw)
+        return value if value > 0 else None
+    except InvalidOperation:
+        return None
+
+
+def _extract_date(text: str) -> tuple[date | None, str | None]:
+    iso = _ISO_DATE_RE.search(text)
+    if iso:
+        try:
+            return date(int(iso.group(1)), int(iso.group(2)), int(iso.group(3))), None
+        except ValueError:
+            pass
+    dmy = _DMY_DATE_RE.search(text)
+    if dmy:
+        try:
+            return date(int(dmy.group(3)), int(dmy.group(2)), int(dmy.group(1))), None
+        except ValueError:
+            pass
+    rel = _REL_DATE_RE.search(text)
+    if rel:
+        return None, rel.group(0).strip()
+    return None, None
+
+
+def _fallback_extract(text: str, hint: CaseHint) -> InterviewerOutput:
+    """Extracción determinista en Python cuando no hay LLM disponible."""
+    city = _extract_city(text)
+    state = "Jalisco" if city is not None else None
+    if state is None and "jalisco" in _normalize(text):
+        state = "Jalisco"
+    amount = _extract_amount(text)
+    parsed_date, rel_date = _extract_date(text)
+    cp_match = _COUNTERPARTY_RE.search(text)
+    counterparty = cp_match.group(1).strip() if cp_match else None
+
+    extra: dict[str, str] = {}
+    start_date: date | None = None
+    end_date: date | None = None
+    if hint == "renta":
+        end_date = parsed_date
+        if rel_date and parsed_date is None:
+            extra["fecha_salida"] = rel_date
+    elif hint == "consumidor":
+        start_date = parsed_date
+        if rel_date and parsed_date is None:
+            extra["fecha_compra"] = rel_date
+
+    return InterviewerOutput(
+        case_hint=hint,
+        summary=text.strip(),
+        state=state,
+        city=city,
+        counterparty=counterparty,
+        amount_mxn=amount,
+        start_date=start_date,
+        end_date=end_date,
+        extra=extra,
+    )
 
 
 def merge_case_facts(existing: CaseFacts | None, extracted: InterviewerOutput) -> CaseFacts:
@@ -181,20 +274,16 @@ def interviewer(state: AlcoraState) -> dict[str, Any]:
     convo = _conversation_text(state)
     user_prompt = f"Hechos acumulados hasta ahora (JSON):\n{facts_json}\n\nConversación:\n{convo}"
 
-    try:
-        extracted = structured_call(
-            InterviewerOutput,
-            [
-                SystemMessage(content=load_prompt("interviewer")),
-                HumanMessage(content=user_prompt),
-            ],
-        )
-    except Exception:
-        log.exception("El entrevistador LLM falló; se usa extracción mínima por palabras clave")
-        extracted = InterviewerOutput(
-            case_hint=kw_hint or "desconocido",
-            summary=human_only.strip(),
-        )
+    fallback_hint: CaseHint = kw_hint or "desconocido"
+    extracted = try_structured_call(
+        InterviewerOutput,
+        [
+            SystemMessage(content=load_prompt("interviewer")),
+            HumanMessage(content=user_prompt),
+        ],
+    )
+    if extracted is None:
+        extracted = _fallback_extract(human_only, fallback_hint)
 
     effective_hint: CaseHint = extracted.case_hint
     if effective_hint == "desconocido" and kw_hint is not None:

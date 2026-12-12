@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import logging
 import re
 from datetime import date
 from decimal import Decimal, InvalidOperation
@@ -11,7 +10,7 @@ from typing import Any
 from langchain_core.messages import HumanMessage, SystemMessage
 from pydantic import BaseModel, Field
 
-from alcora.llm import load_prompt, structured_call
+from alcora.llm import load_prompt, try_structured_call
 from alcora.models.schemas import (
     AlcoraState,
     Draft,
@@ -22,8 +21,6 @@ from alcora.models.schemas import (
     TimelineEvent,
 )
 from alcora.rag import LegalFragment, get_fragment_map
-
-log = logging.getLogger(__name__)
 
 _ARTICLE_RE = re.compile(
     r"\bArt(?:[íi]culo|\.)\s+(\d+(?:\s*(?:BIS|TER|QUATER))?)\b",
@@ -301,21 +298,19 @@ def review_case(
         issues.extend(_check_dates(draft))
 
     if use_llm and not any(i.severity == "error" for i in issues) and drafts:
-        try:
-            prompt_body = (
-                f"Hechos: {facts.model_dump_json() if facts else '{}'}\n"
-                f"Borradores: {[d.model_dump(mode='json') for d in drafts]}"
-            )
-            semantic = structured_call(
-                SemanticReview,
-                [
-                    SystemMessage(content=load_prompt("reviewer")),
-                    HumanMessage(content=prompt_body),
-                ],
-            )
+        prompt_body = (
+            f"Hechos: {facts.model_dump_json() if facts else '{}'}\n"
+            f"Borradores: {[d.model_dump(mode='json') for d in drafts]}"
+        )
+        semantic = try_structured_call(
+            SemanticReview,
+            [
+                SystemMessage(content=load_prompt("reviewer")),
+                HumanMessage(content=prompt_body),
+            ],
+        )
+        if semantic is not None:
             issues.extend(semantic.issues)
-        except Exception:
-            log.exception("Revisión semántica LLM omitida; se conservan validaciones Python")
 
     approved = not any(issue.severity == "error" for issue in issues)
     return Review(approved=approved, issues=issues)

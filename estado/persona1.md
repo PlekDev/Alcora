@@ -76,11 +76,7 @@ Revisé `feature/persona4-frontend` (`lib/api/http.ts`) y ajusté la API a tu pr
   falso, porque el real pide más datos y no avanza con un solo mensaje.
 
 ### Pendiente para Persona 2
-1. **Entrevistador sin LLM:** hoy solo guarda el resumen. Pregunta la ciudad aunque el usuario
-   dijo "Guadalajara", y nunca extrae monto, fecha ni contraparte. Sugerencia: en la ruta del
-   `except`, sacar con regex el monto (`$12,000`), la fecha y la ciudad (`_JALISCO_CITIES`).
-2. Cambiar `structured_call` + `try/except` por `try_structured_call`: hace lo mismo, pero
-   sin escribir un traceback en el log en cada llamada en modo sin LLM.
+- Resuelto en esta rama: `interviewer.py` ya extrae ciudad, monto, fecha y contraparte por regex sin LLM, y todos los agentes de Persona 2 usan `try_structured_call`.
 
 ## Integración con Persona 3 (hecha)
 - Fusioné `feature/persona3` en mi rama. `NODES` usa sus tres nodos a través de
@@ -98,9 +94,8 @@ Revisé `feature/persona4-frontend` (`lib/api/http.ts`) y ajusté la API a tu pr
 
 ### Pendiente para Persona 3
 1. Los nombres de la demo de renta (Jean Kirschtein, Mikasa Ackerman) son personajes de un anime.
-   Para el pitch conviene usar nombres inventados neutros.
-2. Ruta sin LLM del analista: leer el texto de los PDFs y sacar fechas y montos con `parse.py`,
-   para tener cronología aunque no haya LLM.
+   Para el pitch conviene usar nombres inventados neutros (requiere regenerar PDFs en Linux/Docker con WeasyPrint).
+2. Resuelto en esta rama: ruta sin LLM en `evidence.py` + `adapters.evidence_node` leyendo texto de PDFs con `parse.py`.
 
 ## En curso
 - A6: tiempos por agente ya están en `trace`; falta mostrarlos en el pitch.

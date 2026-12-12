@@ -216,12 +216,11 @@ def deliverables_from_p3(items: list[p3.Deliverable]) -> list[Deliverable]:
 
 
 def evidence_node(state: AlcoraState) -> dict[str, Any]:
-    """Analista de evidencia (Persona 3). Sin LLM lanza error y el grafo usa el respaldo."""
+    """Analista de evidencia (Persona 3). Sin LLM extrae fechas y montos de PDFs en Python."""
     if not state.get("files"):
         return {"evidence": [], "timeline": []}
-    if not llm_available():  # leer PDFs e imágenes necesita el modelo con visión
-        return {"evidence": [], "timeline": []}
-    out = p3_evidence.make_node(get_chat_model())(to_p3_state(state))
+    llm = get_chat_model() if llm_available() else None
+    out = p3_evidence.make_node(llm)(to_p3_state(state))
     return {
         "evidence": evidence_from_p3(state, out["evidence"]),
         "timeline": timeline_from_p3(out["timeline"]),

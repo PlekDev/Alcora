@@ -2,17 +2,14 @@
 
 from __future__ import annotations
 
-import logging
 from typing import Any, Literal
 
 from langchain_core.messages import HumanMessage, SystemMessage
 from pydantic import BaseModel, Field
 
-from alcora.llm import load_prompt, structured_call
+from alcora.llm import load_prompt, try_structured_call
 from alcora.models.schemas import AlcoraState, CaseFacts, LegalCitation
 from alcora.rag import LegalFragment, LegalRetriever
-
-log = logging.getLogger(__name__)
 
 
 class CitationPick(BaseModel):
@@ -75,14 +72,14 @@ def legal_researcher(
     )
 
     citations: list[LegalCitation] = []
-    try:
-        picks = structured_call(
-            SelectedCitations,
-            [
-                SystemMessage(content=load_prompt("legal_researcher")),
-                HumanMessage(content=prompt_body),
-            ],
-        )
+    picks = try_structured_call(
+        SelectedCitations,
+        [
+            SystemMessage(content=load_prompt("legal_researcher")),
+            HumanMessage(content=prompt_body),
+        ],
+    )
+    if picks is not None:
         seen: set[str] = set()
         for pick in picks.selected:
             frag = by_id.get(pick.citation_id)
@@ -90,8 +87,6 @@ def legal_researcher(
                 continue
             seen.add(frag.citation_id)
             citations.append(frag.to_citation(relevance=pick.relevance.strip() or frag.title))
-    except Exception:
-        log.exception("El investigador legal LLM falló; se usan los fragmentos principales del RAG")
 
     if not citations:
         citations = [frag.to_citation(relevance=frag.title) for frag in candidates[:4]]

@@ -78,3 +78,18 @@ def test_confirmed_rejects_wrong_numbers() -> None:
     assert not confirmed("01/10/2026 — deposito de $15,000 en garantia", ocr_text)
     assert not confirmed("texto que no aparece en la imagen para nada", ocr_text)
     assert not confirmed("30/09/2026 — deposito de $15,000", None)
+
+
+def test_offline_extraction_from_pdfs() -> None:
+    node = make_node(None)
+    out = node(
+        {
+            "files": [
+                str(DEMO / "contrato_arrendamiento.pdf"),
+                str(DEMO / "acta_entrega.pdf"),
+            ]
+        }
+    )
+    assert out["evidence"]
+    assert any(f.amount == Decimal("15000.00") for f in out["evidence"])
+    assert any(e.date == dt.date(2026, 9, 30) for e in out["timeline"])

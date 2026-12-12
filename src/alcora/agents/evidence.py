@@ -122,8 +122,47 @@ def read(u: Unit, llm: BaseChatModel) -> list[Fact]:
     return facts
 
 
-def extract(paths: list[str], llm: BaseChatModel) -> list[Fact]:
+def _chunks(text: str) -> list[str]:
+    """Divide texto de PDF en enunciados o párrafos breves para extracción sin LLM."""
+    cleaned = re.sub(r"[ \t]*\n[ \t]*", " ", text)
+    parts = [p.strip() for p in re.split(r"(?<=[.!?])\s+|\s{2,}", cleaned) if p.strip()]
+    return parts
+
+
+def read_offline(u: Unit) -> list[Fact]:
+    """Extracción determinista en Python usando `parse.dates` y `parse.amounts`."""
+    raw = u.text
+    from_ocr = False
+    if raw is None and u.image:
+        raw = imaging.ocr(base64.b64decode(u.image))
+        from_ocr = True
+    if not raw:
+        return []
+    facts: list[Fact] = []
+    for chunk in _chunks(raw):
+        ds, ms = dates(chunk), amounts(chunk)
+        if not ds and not ms:
+            continue
+        idx = len(facts) + 1
+        facts.append(
+            Fact(
+                id=f"{u.file}:{u.page or 0}:{idx}",
+                file=u.file,
+                page=u.page,
+                quote=chunk,
+                text=chunk,
+                date=ds[0] if ds else None,
+                amount=ms[0] if ms else None,
+                verified=not from_ocr,
+            )
+        )
+    return facts
+
+
+def extract(paths: list[str], llm: BaseChatModel | None) -> list[Fact]:
     todo = [u for p in paths for u in units(p)]
+    if llm is None:
+        return [f for u in todo for f in read_offline(u)]
 
     def run(u: Unit) -> list[Fact]:
         return read(u, llm)
@@ -132,7 +171,7 @@ def extract(paths: list[str], llm: BaseChatModel) -> list[Fact]:
         return [f for fs in pool.map(run, todo) for f in fs]
 
 
-def make_node(llm: BaseChatModel) -> Callable[[Mapping[str, Any]], dict[str, Any]]:
+def make_node(llm: BaseChatModel | None) -> Callable[[Mapping[str, Any]], dict[str, Any]]:
     def evidence(state: Mapping[str, Any]) -> dict[str, Any]:
         facts = extract(list(state.get("files", [])), llm)
         return {"evidence": facts, "timeline": timeline.build(facts)}

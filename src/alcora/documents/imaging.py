@@ -49,7 +49,7 @@ def ocr(png: bytes) -> str | None:
     Es una segunda lectura independiente del modelo con visión: sirve para confirmar citas.
     """
     try:
-        import pytesseract  # type: ignore[import-untyped]
+        import pytesseract
 
         im = Image.open(io.BytesIO(png))
         try:
