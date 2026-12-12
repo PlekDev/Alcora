@@ -91,10 +91,27 @@ def confirmed(quote: str, ocr_text: str | None) -> bool:
     return set(dates(quote)) <= set(dates(ocr_text)) and set(amounts(quote)) <= set(
         amounts(ocr_text)
     )
+def local(u: Unit) -> Found:
+    if u.text is None:
+        return Found(hechos=[])
+    text = re.sub(r"(?<![.;:\n])\n(?=[a-záéíóúñ(])", " ", u.text)
+    items = []
+    for line in text.split("\n"):
+        for s in re.split(r"(?<![A-Z]\.)(?<=[.;])\s+", line):
+            s = s.strip()
+            if 15 <= len(s) <= 400 and (dates(s) or amounts(s)) and len(set(amounts(s))) <= 1:
+                items.append(Item(cita=s, descripcion=s[:220]))
+    return Found(hechos=items)
 
-
-def read(u: Unit, llm: BaseChatModel) -> list[Fact]:
-    found = ask(llm, _msgs(u), Found)
+def read(u: Unit, llm: BaseChatModel | None) -> list[Fact]:
+    found = None
+    if llm is not None:
+        try:
+            found = ask(llm, _msgs(u), Found)
+        except Exception:
+            found = None
+    if found is None:
+        found = local(u)
     src = norm(u.text) if u.text is not None else None
     # En imágenes no hay texto contra el que comparar: una segunda lectura (OCR) la confirma.
     scan = imaging.ocr(base64.b64decode(u.image)) if src is None and u.image else None
@@ -121,8 +138,7 @@ def read(u: Unit, llm: BaseChatModel) -> list[Fact]:
         )
     return facts
 
-
-def extract(paths: list[str], llm: BaseChatModel) -> list[Fact]:
+def extract(paths: list[str], llm: BaseChatModel | None) -> list[Fact]:
     todo = [u for p in paths for u in units(p)]
 
     def run(u: Unit) -> list[Fact]:
@@ -132,7 +148,7 @@ def extract(paths: list[str], llm: BaseChatModel) -> list[Fact]:
         return [f for fs in pool.map(run, todo) for f in fs]
 
 
-def make_node(llm: BaseChatModel) -> Callable[[Mapping[str, Any]], dict[str, Any]]:
+def make_node(llm: BaseChatModel | None) -> Callable[[Mapping[str, Any]], dict[str, Any]]:
     def evidence(state: Mapping[str, Any]) -> dict[str, Any]:
         facts = extract(list(state.get("files", [])), llm)
         return {"evidence": facts, "timeline": timeline.build(facts)}
