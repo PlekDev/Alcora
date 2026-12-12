@@ -11,6 +11,7 @@ Convenciones:
 
 from __future__ import annotations
 
+import datetime as dt
 import operator
 from datetime import date
 from decimal import Decimal
@@ -92,6 +93,11 @@ class Evidence(_Model):
     page: int | None = None  # None en imágenes
     quote: str  # texto literal o descripción de lo que se ve
     annex_number: int | None = None  # número de anexo en el PDF final
+    text: str = ""  # el hecho en palabras del analista
+    date: dt.date | None = None  # sacada de la cita en Python
+    amount_mxn: Decimal | None = None  # sacado de la cita en Python
+    # False si salió de una imagen y no se pudo confirmar (se marca "POR CONFIRMAR")
+    verified: bool = True
 
 
 class TimelineEvent(_Model):
@@ -101,6 +107,7 @@ class TimelineEvent(_Model):
     description: str
     amount_mxn: Decimal | None = None
     evidence_ids: list[str] = Field(default_factory=list)
+    verified: bool = True  # False si algún hecho viene de una imagen sin confirmar
 
 
 # ---------------------------------------------------------------------------
@@ -153,7 +160,8 @@ class Draft(_Model):
     name: str  # identificador único, p. ej. "carta_requerimiento"
     kind: DraftKind
     title: str
-    body: str  # HTML o Markdown listo para la plantilla
+    body: str  # HTML (o texto plano si fmt="text") ya renderizado
+    fmt: Literal["html", "text"] = "html"
     citation_ids: list[str] = Field(default_factory=list)
     evidence_ids: list[str] = Field(default_factory=list)
 

@@ -1,0 +1,37 @@
+{% macro f(key) %}{% if v[key] %}{{ v[key] }}{% else %}<span class="falta">[{{ labels[key] }}]</span>{% endif %}{% endmacro %}
+{% macro monto_() %}{% if monto %}{{ monto }}{% else %}<span class="falta">[MONTO]</span>{% endif %}{% endmacro %}
+{% macro plazo_() %}{% if plazo %}{{ plazo }} días naturales{% else %}<span class="falta">[PLAZO]</span> días naturales{% endif %}{% endmacro %}
+{% macro hechos() %}
+{% set marca %}<span class="falta">[POR CONFIRMAR]</span>{% endset %}
+{% for p in historia %}
+<p class="hecho"><b>{{ ord[loop.index0] if loop.index0 < ord|length else loop.index }}.-</b> {{ p|replace("[POR CONFIRMAR]", marca) }}</p>
+{% endfor %}
+{% endmacro %}
+{% macro fundamento() %}
+{% if citas %}
+<p>Lo anterior encuentra sustento en las siguientes disposiciones:</p>
+{% for c in citas %}
+<p class="cita"><span>{{ c.norma }}, artículo {{ c.articulo }}.</span> «{{ c.texto }}»</p>
+{% endfor %}
+{% else %}
+<p><span class="falta">[FUNDAMENTO LEGAL PENDIENTE DE VERIFICAR EN FUENTE OFICIAL]</span></p>
+{% endif %}
+{% endmacro %}
+{% macro lista_anexos() %}
+<h2>Anexos</h2>
+<p>Se acompañan al presente escrito, como prueba de lo expuesto, los siguientes documentos:</p>
+<ul class="anexos">
+{% for file, n, sha in anexos %}
+<li><b>Anexo {{ n }}.</b> Archivo «{{ file }}».{% if sha %}<br><span class="huella">SHA-256: {{ sha }}</span>{% endif %}</li>
+{% endfor %}
+</ul>
+{% endmacro %}
+{% macro firma() %}
+<div class="firma">
+<p style="text-align:center">Atentamente</p>
+<div style="height:3.5em"></div>
+<div class="linea"></div>
+<div class="nombre">{{ f("nombre") }}</div>
+<div>{{ f("correo") }} · {{ f("telefono") }}</div>
+</div>
+{% endmacro %}

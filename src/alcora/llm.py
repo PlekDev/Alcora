@@ -19,7 +19,7 @@ from typing import Any, TypeVar
 
 from langchain.chat_models import init_chat_model
 from langchain_core.language_models import BaseChatModel
-from langchain_core.messages import AnyMessage, HumanMessage
+from langchain_core.messages import AnyMessage, BaseMessage, HumanMessage
 from pydantic import BaseModel, ValidationError
 
 from alcora.config import get_settings
@@ -29,6 +29,9 @@ log = logging.getLogger(__name__)
 T = TypeVar("T", bound=BaseModel)
 
 _override: BaseChatModel | None = None
+
+# Nombres cortos que se aceptan en LLM_PROVIDER → nombre que espera LangChain.
+PROVIDER_ALIASES = {"google": "google_genai", "gemini": "google_genai"}
 
 PROMPTS_DIR = Path(__file__).parent / "prompts"
 
@@ -69,7 +72,8 @@ def _real_model() -> BaseChatModel:
     kwargs: dict[str, Any] = {"temperature": s.llm_temperature, "timeout": s.llm_timeout_s}
     if key:
         kwargs["api_key"] = key.get_secret_value()
-    model: BaseChatModel = init_chat_model(s.llm_model, model_provider=s.llm_provider, **kwargs)
+    provider = PROVIDER_ALIASES.get(s.llm_provider, s.llm_provider)
+    model: BaseChatModel = init_chat_model(s.llm_model, model_provider=provider, **kwargs)
     return model
 
 
@@ -79,6 +83,18 @@ def get_chat_model() -> BaseChatModel:
     if not get_settings().llm_active:
         raise LLMUnavailable("Modo sin LLM: falta la llave del proveedor o LLM_ENABLED=false")
     return _real_model()
+
+
+def message_text(message: BaseMessage) -> str:
+    """Texto de una respuesta. Gemini y otros devuelven una lista de partes, no un `str`."""
+    if isinstance(message.content, str):
+        return message.content
+    parts = [
+        p if isinstance(p, str) else str(p.get("text", ""))
+        for p in message.content
+        if isinstance(p, str) or (isinstance(p, dict) and p.get("type", "text") == "text")
+    ]
+    return "".join(parts)
 
 
 def _extract_json(text: str) -> str:
@@ -103,7 +119,7 @@ def structured_call(schema: type[T], messages: Sequence[AnyMessage]) -> T:
 
     for _ in range(retries + 1):
         reply = model.invoke(history)
-        content = reply.content if isinstance(reply.content, str) else str(reply.content)
+        content = message_text(reply)
         try:
             return schema.model_validate_json(_extract_json(content))
         except ValidationError as exc:

@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% from "_macros.html" import f, lista_anexos with context %}
+{% block title %}Cronología de hechos{% endblock %}
+{% block body %}
+<div class="encabezado">
+<p class="lugar">{{ f("ciudad") }}, a {{ hoy }}.</p>
+<p class="asunto"><b>Asunto:</b> Cronología de hechos y relación de pruebas.</p>
+</div>
+<h1>Cronología de hechos</h1>
+<p>A continuación se presentan, en orden cronológico, los hechos del caso de {{ f("nombre") }}, cada uno con la prueba que lo respalda.</p>
+<table>
+<thead><tr><th style="width:24%">Fecha</th><th>Hecho</th><th style="width:16%">Monto</th><th style="width:14%">Prueba</th></tr></thead>
+<tbody>
+{% for e in eventos %}
+<tr><td>{{ e.fecha }}</td><td>{{ e.texto }}{% if not e.verificado %} <span class="falta">[POR CONFIRMAR: no se pudo comprobar la lectura de la imagen]</span>{% endif %}</td><td>{{ e.monto }}</td><td>{% for n in e.anexos %}Anexo {{ n }}{% if not loop.last %}, {% endif %}{% endfor %}</td></tr>
+{% endfor %}
+</tbody>
+</table>
+{{ lista_anexos() }}
+{% endblock %}

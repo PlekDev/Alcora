@@ -13,6 +13,7 @@ API_KEY_FIELDS = {
     "openai": "openai_api_key",
     "google_genai": "google_api_key",
     "google": "google_api_key",
+    "gemini": "google_api_key",
 }
 
 

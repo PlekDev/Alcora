@@ -25,7 +25,7 @@ from alcora.agents.interviewer import interviewer
 from alcora.agents.legal_researcher import legal_researcher
 from alcora.agents.reviewer import reviewer
 from alcora.agents.strategist import strategist
-from alcora.graph import routing, stubs
+from alcora.graph import adapters, routing, stubs
 from alcora.models import schemas
 from alcora.models.schemas import (
     AgentEvent,
@@ -65,13 +65,13 @@ NODES: dict[AgentName, Node] = {
     "entrevistador": interviewer,  # Persona 2
     "clasificador": classifier,
     "derivacion": referral,
-    "analista_evidencia": stubs.evidence,  # Persona 3: pendiente
+    "analista_evidencia": adapters.evidence_node,  # Persona 3
     "investigador_legal": legal_researcher,  # Persona 2
     "estratega": strategist,  # Persona 2
     "aprobacion": approval,
-    "redactor": stubs.drafter,  # Persona 3: pendiente
+    "redactor": adapters.drafter_node,  # Persona 3
     "revisor": reviewer,  # Persona 2
-    "entrega": stubs.delivery,  # Persona 3: pendiente
+    "entrega": adapters.delivery_node,  # Persona 3
 }
 
 
@@ -79,10 +79,15 @@ def _emit(event: AgentEvent) -> None:
     get_stream_writer()(event.model_dump())
 
 
+def no_evidence(state: AlcoraState) -> dict[str, Any]:
+    """Respaldo del analista: mejor sin hechos que con hechos inventados."""
+    return {"evidence": [], "timeline": []}
+
+
 # Respaldo de cada agente: si el nodo real falla, se usa este para que el caso no se caiga.
 FALLBACKS: dict[AgentName, Node] = {
     "entrevistador": stubs.interviewer,
-    "analista_evidencia": stubs.evidence,
+    "analista_evidencia": no_evidence,
     "investigador_legal": stubs.legal_researcher,
     "estratega": stubs.strategist,
     "redactor": stubs.drafter,

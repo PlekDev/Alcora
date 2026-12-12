@@ -1,0 +1,3 @@
+Buen día, {{ v.contraparte or "[NOMBRE DEL ARRENDADOR]" }}. Le escribe {{ v.nombre or "[NOMBRE COMPLETO]" }}, {{ rol }} del inmueble ubicado en {{ v.domicilio or "[DOMICILIO DEL INMUEBLE]" }}.
+{% if v.fecha_salida %}Como es de su conocimiento, le entregué el inmueble el {{ v.fecha_salida }}. {% endif %}Por este medio le solicito atentamente la devolución del depósito en garantía por {{ monto_n or "[MONTO]" }}{% if plazo %} en un plazo de {{ plazo }} días naturales{% endif %}.
+Adicionalmente, le haré llegar una carta formal con el detalle de los hechos y las pruebas correspondientes. Quedo atento(a) a su respuesta. Saludos cordiales.
