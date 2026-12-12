@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% from "_macros.html" import f, monto_, hechos, fundamento, lista_anexos with context %}
+{% block title %}Borrador de queja ante Profeco{% endblock %}
+{% block body %}
+<div class="encabezado">
+<p class="lugar">{{ f("ciudad") }}, a {{ hoy }}.</p>
+<p class="asunto"><b>Asunto:</b> Borrador de queja ante la Procuraduría Federal del Consumidor.</p>
+</div>
+<p class="nota">Borrador elaborado con los requisitos del artículo 99 de la Ley Federal de Protección al Consumidor (nombre y domicilio del reclamante, descripción del bien o servicio y hechos, datos del proveedor, y lugar o forma de desahogo).</p>
+<h2>Datos del consumidor</h2>
+<div class="campo"><b>Nombre completo:</b> {{ f("nombre") }}</div>
+<div class="campo"><b>Domicilio:</b> {{ f("domicilio") }}</div>
+<div class="campo"><b>Correo electrónico:</b> {{ f("correo") }}</div>
+<div class="campo"><b>Teléfono:</b> {{ f("telefono") }}</div>
+<div class="campo"><b>Lugar o forma de desahogo solicitada:</b> {{ f("ciudad") }} (presencial o vía telefónica / Conciliaexprés, art. 100 y 111 LFPC)</div>
+<h2>Datos del proveedor</h2>
+<div class="campo"><b>Nombre o razón social:</b> {{ f("proveedor") }}</div>
+<div class="campo"><b>Domicilio:</b> {{ f("domicilio_proveedor") }}</div>
+<h2>Bien o servicio</h2>
+<div class="campo"><b>Producto o servicio:</b> {{ f("producto") }}</div>
+<div class="campo"><b>Número de pedido o folio:</b> {{ f("pedido") }}</div>
+<div class="campo"><b>Monto reclamado:</b> {{ monto_() }}</div>
+<h2>Descripción de los hechos</h2>
+{{ hechos() }}
+<h2>Fundamento</h2>
+{{ fundamento() }}
+<h2>Petición</h2>
+<p class="punto"><b>ÚNICO.-</b> El reembolso de la cantidad de {{ monto_() }}.</p>
+{{ lista_anexos() }}
+{% endblock %}

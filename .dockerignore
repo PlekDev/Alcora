@@ -1,0 +1,14 @@
+.git
+.venv
+.env
+**/__pycache__
+.mypy_cache
+.ruff_cache
+.pytest_cache
+data/uploads
+data/chroma
+data/*.sqlite*
+salidas
+frontend
+pitch
+estado

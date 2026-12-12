@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>{% block title %}{% endblock %}</title>
+<style>
+@page { size: letter; margin: 2.5cm 2.5cm 2.8cm; }
+:root { --azul: #1b2a4a; }
+body {
+  font-family: "Times New Roman", "Liberation Serif", "DejaVu Serif", serif;
+  font-size: 12pt;
+  line-height: 1.5;
+  color: #111;
+}
+.encabezado { border-bottom: 1.5pt solid var(--azul); padding-bottom: .4em; margin-bottom: 1.6em; }
+.encabezado .lugar { text-align: right; margin: 0; }
+.asunto { text-align: right; margin: .3em 0 0; }
+.asunto b { color: var(--azul); }
+h1 {
+  font-size: 13pt;
+  text-align: center;
+  text-transform: uppercase;
+  letter-spacing: .04em;
+  color: var(--azul);
+  margin: 1.2em 0 1em;
+}
+h2 {
+  font-size: 12pt;
+  text-transform: uppercase;
+  letter-spacing: .04em;
+  color: var(--azul);
+  margin: 1.6em 0 .6em;
+  break-after: avoid;
+}
+p { margin: 0 0 .9em; text-align: justify; }
+.destinatario { margin-bottom: 1.4em; }
+.destinatario b { text-transform: uppercase; }
+.hecho b, .punto b { color: var(--azul); }
+.cita { margin: 0 0 .9em 2em; font-style: italic; }
+.cita span { font-style: normal; font-weight: bold; color: var(--azul); }
+.huella { font-family: monospace; font-size: 7.5pt; color: #555; word-break: break-all; }
+.falta { background: #fff1a8; padding: 0 2px; }
+.cierre { margin-top: 1.6em; }
+.firma { margin-top: 4.5em; text-align: center; page-break-inside: avoid; }
+.firma .linea { border-top: .8pt solid #111; width: 55%; margin: 0 auto .4em; }
+.firma .nombre { font-weight: bold; text-transform: uppercase; }
+.anexos { list-style: none; padding-left: 2em; margin: 0; }
+.anexos li { margin-bottom: .2em; }
+table { width: 100%; border-collapse: collapse; font-size: 11pt; }
+th { background: var(--azul); color: #fff; font-weight: bold; text-align: left; padding: 6px 8px; }
+td { border-bottom: .6pt solid #b8c0d0; padding: 6px 8px; vertical-align: top; }
+tr:nth-child(even) td { background: #f3f5f9; }
+.campo { margin-bottom: .5em; }
+.campo b { display: inline-block; min-width: 12em; color: var(--azul); }
+.nota { font-size: 10.5pt; border-left: 2.5pt solid var(--azul); padding: .3em .8em; background: #f3f5f9; }
+</style>
+</head>
+<body>
+{% block body %}{% endblock %}
+</body>
+</html>

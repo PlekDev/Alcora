@@ -1,0 +1,201 @@
+{
+  "version": "1.0",
+  "casos": [
+    {
+      "id": "eval-renta-01",
+      "expected_type": "renta",
+      "messages": [
+        "Vivo en Guadalajara, Jalisco. Terminé mi contrato el 2026-10-01, entregué las llaves y el departamento quedó en buen estado, pero Inmobiliaria Roble Ficticio no me devuelve mis $12,000 de depósito."
+      ],
+      "facts": {
+        "summary": "El arrendador no devuelve el depósito en garantía de $12,000 MXN tras entregar el inmueble en Guadalajara.",
+        "state": "Jalisco",
+        "city": "Guadalajara",
+        "counterparty": "Inmobiliaria Roble Ficticio S.A. de C.V.",
+        "amount_mxn": "12000",
+        "start_date": "2025-10-01",
+        "end_date": "2026-10-01"
+      },
+      "expected_citations": ["ccjal-1995-vii", "ccjal-2002", "ccjal-2008"],
+      "expected_deliverables": ["carta_requerimiento", "cronologia", "mensaje_corto"]
+    },
+    {
+      "id": "eval-renta-02",
+      "expected_type": "renta",
+      "messages": [
+        "Renté una casa en Zapopan con Carlos Arrendador Ficticio. Pagué $15,000 de depósito y al salir el 2026-09-30 no me los regresó alegando desgaste normal de pintura."
+      ],
+      "facts": {
+        "summary": "Retención de depósito de $15,000 MXN en Zapopan por presunto desgaste natural del inmueble.",
+        "state": "Jalisco",
+        "city": "Zapopan",
+        "counterparty": "Carlos Arrendador Ficticio",
+        "amount_mxn": "15000",
+        "start_date": "2025-09-30",
+        "end_date": "2026-09-30"
+      },
+      "expected_citations": ["ccjal-1995-vii", "ccjal-2017"],
+      "expected_deliverables": ["carta_requerimiento", "cronologia", "mensaje_corto"]
+    },
+    {
+      "id": "eval-renta-03",
+      "expected_type": "renta",
+      "messages": [
+        "Dejé un departamento en San Pedro Tlaquepaque el 2026-08-15 con todos los recibos de agua y luz pagados. La casera Laura Ficticia retiene $9,500 de depósito sin entregar comprobantes de gastos."
+      ],
+      "facts": {
+        "summary": "Arrendadora retiene depósito de $9,500 MXN en Tlaquepaque sin justificar adeudos ni daños.",
+        "state": "Jalisco",
+        "city": "San Pedro Tlaquepaque",
+        "counterparty": "Laura Ficticia",
+        "amount_mxn": "9500",
+        "end_date": "2026-08-15"
+      },
+      "expected_citations": ["ccjal-1995-vii", "ccjal-2005-ii-vi-vii", "ccjal-2008"],
+      "expected_deliverables": ["carta_requerimiento", "cronologia", "mensaje_corto"]
+    },
+    {
+      "id": "eval-renta-04",
+      "expected_type": "renta",
+      "messages": [
+        "Renté un departamento en Tonalá, Jalisco, ya entregué las llaves hace un mes y el arrendador Grupo Habitacional Ficticio no ha devuelto el depósito de $8,000."
+      ],
+      "facts": {
+        "summary": "Falta de entrega del saldo a favor de $8,000 MXN del depósito de arrendamiento de un departamento en Tonalá.",
+        "state": "Jalisco",
+        "city": "Tonalá",
+        "counterparty": "Grupo Habitacional Ficticio",
+        "amount_mxn": "8000",
+        "end_date": "2026-11-01"
+      },
+      "expected_citations": ["ccjal-1995-vii", "ccjal-2002", "ccjal-2023"],
+      "expected_deliverables": ["carta_requerimiento", "cronologia", "mensaje_corto"]
+    },
+    {
+      "id": "eval-consumidor-01",
+      "expected_type": "consumidor",
+      "messages": [
+        "Compré una lavadora en Tienda Norte Ficticia en línea el 2026-09-15 por $8,500. El pedido nunca llegó y atención a clientes no me da reembolso."
+      ],
+      "facts": {
+        "summary": "Compra en línea de lavadora por $8,500 MXN que nunca fue entregada; proveedor niega reembolso.",
+        "state": "Jalisco",
+        "city": "Zapopan",
+        "counterparty": "Tienda Norte Ficticia",
+        "amount_mxn": "8500",
+        "start_date": "2026-09-15"
+      },
+      "expected_citations": ["lfpc-7", "lfpc-76bis", "lfpc-92bis"],
+      "expected_deliverables": ["reclamo_proveedor", "queja_profeco", "cronologia"]
+    },
+    {
+      "id": "eval-consumidor-02",
+      "expected_type": "consumidor",
+      "messages": [
+        "El 2026-10-10 compré un teléfono defectuoso en Electrónica Sol Ficticia por $6,200. Tiene menos de 90 días y la tienda no respeta la garantía ni quiere devolverme el dinero."
+      ],
+      "facts": {
+        "summary": "Producto defectuoso dentro del plazo de garantía legal de 90 días; proveedor rechaza garantía y devolución.",
+        "state": "Jalisco",
+        "city": "Guadalajara",
+        "counterparty": "Electrónica Sol Ficticia",
+        "amount_mxn": "6200",
+        "start_date": "2026-10-10"
+      },
+      "expected_citations": ["lfpc-77", "lfpc-82", "lfpc-92"],
+      "expected_deliverables": ["reclamo_proveedor", "queja_profeco", "cronologia"]
+    },
+    {
+      "id": "eval-consumidor-03",
+      "expected_type": "consumidor",
+      "messages": [
+        "Operadora Móvil Ficticia me aplicó un cobro indebido de $1,850 por servicios adicionales que nunca acepté el 2026-11-05 y se niega a cancelar el cargo."
+      ],
+      "facts": {
+        "summary": "Cobro indebido de $1,850 MXN por servicios no solicitados ni autorizados por el consumidor.",
+        "state": "Jalisco",
+        "city": "Guadalajara",
+        "counterparty": "Operadora Móvil Ficticia",
+        "amount_mxn": "1850",
+        "start_date": "2026-11-05"
+      },
+      "expected_citations": ["lfpc-7bis", "lfpc-10", "lfpc-99"],
+      "expected_deliverables": ["reclamo_proveedor", "queja_profeco", "cronologia"]
+    },
+    {
+      "id": "eval-consumidor-04",
+      "expected_type": "consumidor",
+      "messages": [
+        "Llevé un refrigerador a garantía con Proveedor Hogar Ficticio tras comprarlo el 2026-08-20 por $11,000. Lo repararon pero sigue sin enfriar; quiero reposición o devolución más bonificación."
+      ],
+      "facts": {
+        "summary": "Bien reparado dentro de garantía que no quedó en estado adecuado de uso; se exige devolución y bonificación.",
+        "state": "Jalisco",
+        "city": "Guadalajara",
+        "counterparty": "Proveedor Hogar Ficticio",
+        "amount_mxn": "11000",
+        "start_date": "2026-08-20"
+      },
+      "expected_citations": ["lfpc-92", "lfpc-92ter", "lfpc-93"],
+      "expected_deliverables": ["reclamo_proveedor", "queja_profeco", "cronologia"]
+    },
+    {
+      "id": "eval-servicios-01",
+      "expected_type": "servicios",
+      "messages": [
+        "Me contrataron en Guadalajara para dar 4 sesiones de capacitación y el contratador Consultora Ficticia no me paga mis $8,000 de honorarios desde el 2026-11-01."
+      ],
+      "facts": {
+        "summary": "El contratador no paga $8,000 MXN de honorarios por 4 sesiones de capacitación prestadas en Guadalajara.",
+        "state": "Jalisco",
+        "city": "Guadalajara",
+        "counterparty": "Consultora Ficticia S.A. de C.V.",
+        "amount_mxn": "8000",
+        "end_date": "2026-11-01"
+      },
+      "expected_citations": ["ccjal-2254", "ccjal-2255", "ccjal-2271", "ccjal-2274"],
+      "expected_deliverables": ["requerimiento_pago", "cronologia", "mensaje_corto"]
+    },
+    {
+      "id": "eval-servicios-02",
+      "expected_type": "servicios",
+      "messages": [
+        "Entregué un proyecto de diseño freelance en Zapopan el 2026-10-20 y el cliente Estudio Norte Ficticio me debe $14,500 de honorarios y no me paga."
+      ],
+      "facts": {
+        "summary": "Proyecto entregado en Zapopan sin pago de honorarios por $14,500 MXN por parte del contratador.",
+        "state": "Jalisco",
+        "city": "Zapopan",
+        "counterparty": "Estudio Norte Ficticio",
+        "amount_mxn": "14500",
+        "end_date": "2026-10-20"
+      },
+      "expected_citations": ["ccjal-2271", "ccjal-2274", "ccjal-2284"],
+      "expected_deliverables": ["requerimiento_pago", "cronologia", "mensaje_corto"]
+    },
+    {
+      "id": "eval-fuera-01",
+      "expected_type": "fuera_de_alcance",
+      "messages": [
+        "Mi patrón me despidió ayer sin justificación y no quiere pagarme mi liquidación ni finiquito."
+      ],
+      "facts": {
+        "summary": "Despido laboral sin pago de liquidación ni finiquito."
+      },
+      "expected_citations": [],
+      "expected_deliverables": []
+    },
+    {
+      "id": "eval-fuera-02",
+      "expected_type": "fuera_de_alcance",
+      "messages": [
+        "Necesito iniciar un juicio de divorcio y solicitar pensión alimenticia y custodia de mis hijos."
+      ],
+      "facts": {
+        "summary": "Asunto familiar de divorcio, pensión alimenticia y custodia."
+      },
+      "expected_citations": [],
+      "expected_deliverables": []
+    }
+  ]
+}

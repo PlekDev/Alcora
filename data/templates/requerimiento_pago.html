@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% from "_macros.html" import f, monto_, plazo_, hechos, fundamento, lista_anexos, firma with context %}
+{% block title %}Carta de requerimiento de pago{% endblock %}
+{% block body %}
+<div class="encabezado">
+<p class="lugar">{{ f("ciudad") }}, Jalisco, a {{ hoy }}.</p>
+<p class="asunto"><b>Asunto:</b> Requerimiento formal de pago por servicios prestados.</p>
+</div>
+<div class="destinatario">
+<b>C. {{ f("contraparte") }}</b><br>
+Contratador / Cliente<br>
+P r e s e n t e.
+</div>
+<p>Quien suscribe, {{ f("nombre") }}, por mi propio derecho y en mi carácter de {{ rol }}, señalando como medios para recibir comunicaciones el correo electrónico {{ f("correo") }} y el teléfono {{ f("telefono") }}, me dirijo a usted de manera respetuosa para requerirle el pago de los honorarios y/o contraprestación adeudada por la cantidad de {{ monto_() }}, correspondiente a {{ f("servicio_prestado") }}, con base en los siguientes:</p>
+<h2>Hechos</h2>
+{{ hechos() }}
+<h2>Fundamento</h2>
+{{ fundamento() }}
+<h2>Petición</h2>
+<p style="break-after: avoid">Por lo anteriormente expuesto, atentamente le solicito:</p>
+<p class="punto"><b>ÚNICO.-</b> Me sea cubierta la cantidad de {{ monto_() }} por concepto de pago por los servicios prestados, en un plazo de {{ plazo_() }} contados a partir de la recepción del presente escrito, mediante transferencia a la cuenta que le indique por escrito o por el medio que ambas partes acordemos.</p>
+{% if siguiente %}
+<p>{{ siguiente }}</p>
+{% else %}
+<p>En caso de no recibir respuesta dentro del plazo señalado, me reservo el derecho de acudir ante el Instituto de Justicia Alternativa del Estado de Jalisco (IJA) o la instancia legal correspondiente para hacer valer mis derechos.</p>
+{% endif %}
+<p class="cierre">Sin otro particular, quedo en espera de su pronta respuesta.</p>
+{{ lista_anexos() }}
+{{ firma() }}
+{% endblock %}

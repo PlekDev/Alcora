@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% from "_macros.html" import f, monto_, plazo_, hechos, fundamento, lista_anexos, firma with context %}
+{% block title %}Reclamo al proveedor{% endblock %}
+{% block body %}
+<div class="encabezado">
+<p class="lugar">{{ f("ciudad") }}, a {{ hoy }}.</p>
+<p class="asunto"><b>Asunto:</b> Reclamo por el pedido {{ f("pedido") }}.</p>
+</div>
+<div class="destinatario">
+<b>{{ f("proveedor") }}</b><br>
+Área de atención a clientes<br>
+P r e s e n t e.
+</div>
+<p>Quien suscribe, {{ f("nombre") }}, por mi propio derecho y en mi carácter de {{ rol }}, señalando como medios para recibir comunicaciones el correo electrónico {{ f("correo") }} y el teléfono {{ f("telefono") }}, me dirijo a ustedes de manera respetuosa en relación con la adquisición de {{ f("producto") }}, correspondiente al pedido {{ f("pedido") }}, por un importe total de {{ monto_() }}, con base en los siguientes:</p>
+<h2>Hechos</h2>
+{{ hechos() }}
+<h2>Fundamento</h2>
+{{ fundamento() }}
+<h2>Petición</h2>
+<p style="break-after: avoid">Por lo anteriormente expuesto, atentamente solicito:</p>
+<p class="punto"><b>ÚNICO.-</b> El reembolso de la cantidad de {{ monto_() }}, en un plazo de {{ plazo_() }} contados a partir de la recepción del presente escrito, por el mismo medio en que se realizó el pago.</p>
+{% if siguiente %}
+<p>{{ siguiente }}</p>
+{% else %}
+<p>En caso de no recibir respuesta dentro del plazo señalado, presentaré la queja correspondiente ante la Procuraduría Federal del Consumidor.</p>
+{% endif %}
+<p class="cierre">Sin otro particular, quedo en espera de su pronta respuesta.</p>
+{{ lista_anexos() }}
+{{ firma() }}
+{% endblock %}
