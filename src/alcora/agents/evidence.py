@@ -91,6 +91,8 @@ def confirmed(quote: str, ocr_text: str | None) -> bool:
     return set(dates(quote)) <= set(dates(ocr_text)) and set(amounts(quote)) <= set(
         amounts(ocr_text)
     )
+
+
 def local(u: Unit) -> Found:
     if u.text is None:
         return Found(hechos=[])
@@ -102,6 +104,7 @@ def local(u: Unit) -> Found:
             if 15 <= len(s) <= 400 and (dates(s) or amounts(s)) and len(set(amounts(s))) <= 1:
                 items.append(Item(cita=s, descripcion=s[:220]))
     return Found(hechos=items)
+
 
 def read(u: Unit, llm: BaseChatModel | None) -> list[Fact]:
     found = None
@@ -137,6 +140,7 @@ def read(u: Unit, llm: BaseChatModel | None) -> list[Fact]:
             )
         )
     return facts
+
 
 def extract(paths: list[str], llm: BaseChatModel | None) -> list[Fact]:
     todo = [u for p in paths for u in units(p)]
