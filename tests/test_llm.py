@@ -54,3 +54,14 @@ def test_modo_automatico_segun_llave(monkeypatch: pytest.MonkeyPatch) -> None:
     assert con_llave.llm_active
     forzado = Settings(_env_file=None, anthropic_api_key="sk-x", llm_enabled=False)
     assert not forzado.llm_active
+
+
+def test_texto_de_respuesta_en_partes() -> None:
+    from langchain_core.messages import AIMessage
+
+    from alcora.llm import message_text
+
+    parts = AIMessage(
+        content=[{"type": "text", "text": '{"monto": '}, {"type": "text", "text": "7}"}]
+    )
+    assert message_text(parts) == '{"monto": 7}'
