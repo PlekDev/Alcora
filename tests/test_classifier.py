@@ -22,6 +22,7 @@ def test_casos_demo(case: DemoCase) -> None:
         ("El arrendador no hace la devolución de la garantía", "renta"),
         ("Pedí devolución por garantía de mi licuadora", "consumidor"),
         ("La tienda no respeta la garantía del producto que compré", "consumidor"),
+        ("No me dejan aplicar garantías", "consumidor"),
     ],
 )
 def test_palabras_clave(texto: str, esperado: str) -> None:

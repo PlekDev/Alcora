@@ -121,3 +121,33 @@ def test_entrevistador_sin_llm_extrae_ciudad_monto_y_fecha() -> None:
     assert facts.extra.get("fecha_salida") == "hace 2 meses"
     assert facts.counterparty == "Carlos Mendoza"
     assert out["missing_info"] == []
+
+
+def test_entrevistador_sin_llm_acepta_hace_un_mes_y_respuesta_corta() -> None:
+    set_chat_model(None)
+    out1 = interviewer(
+        {
+            "messages": [
+                HumanMessage(
+                    content="Compré un celular hace un mes por $3,500 y no me aplican garantía."
+                )
+            ]
+        }
+    )
+    assert out1["case_facts"].extra.get("fecha_compra") == "hace un mes"
+    assert out1["missing_info"] == ["nombre de la tienda o proveedor"]
+
+    out2 = interviewer(
+        {
+            "case_facts": out1["case_facts"],
+            "messages": [
+                HumanMessage(
+                    content="Compré un celular hace un mes por $3,500 y no me aplican garantía."
+                ),
+                *out1["messages"],
+                HumanMessage(content="Amazon"),
+            ],
+        }
+    )
+    assert out2["case_facts"].counterparty == "Amazon"
+    assert out2["missing_info"] == []

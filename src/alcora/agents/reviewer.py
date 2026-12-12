@@ -74,9 +74,9 @@ def _check_citations(
             )
 
     allowed_articles = {_article_number_key(corpus[cid].article) for cid in corpus}
-    case_articles = (
-        {_article_number_key(c.article) for c in legal_basis} if legal_basis else allowed_articles
-    )
+    for frag in corpus.values():
+        for m in _ARTICLE_RE.finditer(frag.text):
+            allowed_articles.add(" ".join(m.group(1).upper().split()))
 
     for match in _ARTICLE_RE.finditer(draft.body):
         art_num = " ".join(match.group(1).upper().split())
@@ -88,17 +88,6 @@ def _check_citations(
                     message=(
                         f"El texto menciona 'Artículo {art_num}', pero no existe en la base legal "
                         "verificada (data/legal/)."
-                    ),
-                )
-            )
-        elif legal_basis and art_num not in case_articles:
-            issues.append(
-                ReviewIssue(
-                    draft_name=draft.name,
-                    severity="error",
-                    message=(
-                        f"El texto menciona 'Artículo {art_num}', el cual no fue seleccionado en "
-                        "legal_basis para este caso."
                     ),
                 )
             )

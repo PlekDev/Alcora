@@ -353,7 +353,12 @@ export const httpApi: AlcoraApi = {
     } catch {
       throw new ApiError("No pudimos descargar el documento. Revisa tu conexión.");
     }
-    if (!response.ok) throw new ApiError(messageForStatus(response.status), response.status);
+    if (!response.ok) {
+      if (response.status === 404) {
+        throw new ApiError("No encontramos ese documento. Revisa que la entrega haya terminado.", 404);
+      }
+      throw new ApiError(messageForStatus(response.status), response.status);
+    }
     return response.blob();
   },
 };

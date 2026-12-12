@@ -23,10 +23,11 @@ def test_bateria_de_evaluacion_completa() -> None:
 def test_integracion_parcial_en_grafo_con_nodos_reales_p2() -> None:
     graph = compile_graph(
         nodes={
-            # Entrevistador falso: sin LLM, el real pide más datos y no avanza con un mensaje.
+            # Entrevistador y redactor falsos para probar el rechazo en 2 vueltas del revisor.
             "entrevistador": stubs.interviewer,
             "investigador_legal": legal_researcher,
             "estratega": strategist,
+            "redactor": stubs.drafter,
             "revisor": reviewer,
         }
     )

@@ -1,4 +1,5 @@
 # mypy: disable-error-code="no-untyped-call"
+import io
 from collections.abc import Mapping
 from pathlib import Path
 from typing import Any
@@ -54,6 +55,32 @@ def _annex(doc: pymupdf.Document, a: Annex, path: Path) -> None:
         _stamp(page, label)
 
 
+def _story_pdf(html: str) -> bytes:
+    """Respaldo con PyMuPDF Story cuando WeasyPrint no tiene librerías nativas."""
+    buf = io.BytesIO()
+    story = pymupdf.Story(html=html)
+    writer = pymupdf.DocumentWriter(buf)
+    mediabox = pymupdf.Rect(0, 0, 612, 792)
+    where = pymupdf.Rect(62, 56, 550, 730)
+    more = True
+    while more:
+        dev = writer.begin_page(mediabox)
+        more, _ = story.place(where)
+        story.draw(dev, pymupdf.Identity)
+        writer.end_page()
+    writer.close()
+    return buf.getvalue()
+
+
+def _html_to_pdf(html: str) -> bytes:
+    try:
+        from weasyprint import HTML
+
+        return bytes(HTML(string=html).write_pdf())
+    except OSError:
+        return _story_pdf(html)
+
+
 def build(d: Draft, annexes: list[Annex], files: dict[str, Path], out: Path) -> Path:
     out.mkdir(parents=True, exist_ok=True)
     if d.fmt == "text":
@@ -61,9 +88,7 @@ def build(d: Draft, annexes: list[Annex], files: dict[str, Path], out: Path) -> 
         dest.write_text(d.body, encoding="utf-8")
         return dest
     dest = out / f"{d.kind}.pdf"
-    from weasyprint import HTML
-
-    with pymupdf.open(stream=HTML(string=d.body).write_pdf(), filetype="pdf") as doc:
+    with pymupdf.open(stream=_html_to_pdf(d.body), filetype="pdf") as doc:
         for a in annexes:
             if a.file in files:
                 _annex(doc, a, files[a.file])

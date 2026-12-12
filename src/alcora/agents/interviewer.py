@@ -41,10 +41,11 @@ _AMOUNT_RE = re.compile(
 _ISO_DATE_RE = re.compile(r"\b(\d{4})-(\d{2})-(\d{2})\b")
 _DMY_DATE_RE = re.compile(r"\b(\d{1,2})/(\d{1,2})/(\d{4})\b")
 _REL_DATE_RE = re.compile(
-    r"\b(?:hace\s+\d+\s+(?:d[ií]as?|semanas?|mes(?:es)?|a[ñn]os?)"
+    r"\b(?:hace\s+(?:\d+|un|una|dos|tres|cuatro|cinco|seis)\s+(?:d[ií]as?|semanas?|mes(?:es)?|a[ñn]os?)"
     r"|el\s+\d{1,2}\s+de\s+[a-záéíóú]+(?:\s+de\s+\d{4})?"
     r"|en\s+(?:enero|febrero|marzo|abril|mayo|junio|julio|agosto|septiembre|"
-    r"octubre|noviembre|diciembre)(?:\s+de\s+\d{4})?)\b",
+    r"octubre|noviembre|diciembre)(?:\s+de\s+\d{4})?"
+    r"|ayer|antier|anteayer)\b",
     re.IGNORECASE,
 )
 _COUNTERPARTY_RE = re.compile(
@@ -121,7 +122,12 @@ def _extract_date(text: str) -> tuple[date | None, str | None]:
     return None, None
 
 
-def _fallback_extract(text: str, hint: CaseHint) -> InterviewerOutput:
+def _fallback_extract(
+    text: str,
+    hint: CaseHint,
+    *,
+    summary_text: str | None = None,
+) -> InterviewerOutput:
     """Extracción determinista en Python cuando no hay LLM disponible."""
     city = _extract_city(text)
     state = "Jalisco" if city is not None else None
@@ -144,9 +150,23 @@ def _fallback_extract(text: str, hint: CaseHint) -> InterviewerOutput:
         if rel_date and parsed_date is None:
             extra["fecha_compra"] = rel_date
 
+    # Si es una respuesta corta de 1 a 3 palabras (p. ej. "amazon") sin monto ni fecha,
+    # puede ser el nombre directo de la tienda/arrendador que se acaba de preguntar.
+    stripped = text.strip()
+    if (
+        counterparty is None
+        and amount is None
+        and parsed_date is None
+        and rel_date is None
+        and 1 <= len(stripped.split()) <= 3
+        and len(stripped) >= 3
+        and not stripped.isdigit()
+    ):
+        counterparty = stripped
+
     return InterviewerOutput(
         case_hint=hint,
-        summary=text.strip(),
+        summary=(summary_text or text).strip(),
         state=state,
         city=city,
         counterparty=counterparty,
@@ -283,7 +303,15 @@ def interviewer(state: AlcoraState) -> dict[str, Any]:
         ],
     )
     if extracted is None:
-        extracted = _fallback_extract(human_only, fallback_hint)
+        last_human = next(
+            (
+                m.content.strip()
+                for m in reversed(state.get("messages", []))
+                if m.type == "human" and isinstance(m.content, str)
+            ),
+            human_only,
+        )
+        extracted = _fallback_extract(last_human, fallback_hint, summary_text=human_only)
 
     effective_hint: CaseHint = extracted.case_hint
     if effective_hint == "desconocido" and kw_hint is not None:
