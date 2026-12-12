@@ -25,6 +25,7 @@ from alcora.agents.interviewer import interviewer
 from alcora.agents.legal_researcher import legal_researcher
 from alcora.agents.reviewer import reviewer
 from alcora.agents.strategist import strategist
+from alcora.config import get_settings
 from alcora.graph import adapters, routing, stubs
 from alcora.models import schemas
 from alcora.models.schemas import (
@@ -127,8 +128,35 @@ def instrument(name: AgentName, fn: Node, fallback: Node | None = None) -> Node:
     return wrapped
 
 
+def interview_limit(fn: Node) -> Node:
+    """Si se llegó al límite de turnos, cambia la pregunta del entrevistador por un aviso.
+
+    Sin esto, el chat terminaría con "necesito unos datos más" mientras el grafo ya avanzó.
+    """
+
+    def wrapped(state: AlcoraState) -> dict[str, Any]:
+        update = fn(state)
+        missing: list[str] = update.get("missing_info") or []
+        limit = get_settings().max_interview_turns
+        if missing and routing.user_turns(state) >= limit:
+            update = {**update, "messages": [AIMessage(content=limit_message(missing))]}
+        return update
+
+    return wrapped
+
+
+def limit_message(missing: list[str]) -> str:
+    pending = "\n".join(f"- {item}" for item in missing)
+    return (
+        "Gracias. Con lo que me contaste ya puedo preparar una ruta para tu caso.\n"
+        "Estos datos quedarán marcados en los documentos para que los completes:\n"
+        f"{pending}"
+    )
+
+
 def build_graph(nodes: dict[AgentName, Node] | None = None) -> StateGraph[AlcoraState]:
     n = {**NODES, **(nodes or {})}
+    n["entrevistador"] = interview_limit(n["entrevistador"])
     g: StateGraph[AlcoraState] = StateGraph(AlcoraState)
     for name, fn in n.items():
         g.add_node(name, instrument(name, fn, FALLBACKS.get(name)))

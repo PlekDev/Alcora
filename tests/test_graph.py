@@ -83,6 +83,9 @@ def test_tras_tres_turnos_sigue_aunque_falten_datos() -> None:
             assert g.get_state(_cfg("t")).next == ()
     assert g.get_state(_cfg("t")).next == ("aprobacion",)
     assert out["case_type"] == "renta"
+    ultimo = out["messages"][-1].content
+    assert "ya puedo preparar una ruta" in ultimo
+    assert "monto del depósito" in ultimo
 
 
 def test_rechazo_de_estrategia_vuelve_al_estratega() -> None:
