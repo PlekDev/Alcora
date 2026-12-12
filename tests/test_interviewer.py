@@ -98,3 +98,26 @@ def test_entrevistador_consumidor_pide_faltantes() -> None:
     assert any("monto" in item for item in out["missing_info"])
     assert any("fecha" in item for item in out["missing_info"])
     assert not any("proveedor" in item for item in out["missing_info"])
+
+
+def test_entrevistador_sin_llm_extrae_ciudad_monto_y_fecha() -> None:
+    set_chat_model(None)
+    out = interviewer(
+        {
+            "messages": [
+                HumanMessage(
+                    content=(
+                        "Vivía en Guadalajara, salí hace 2 meses y mi arrendador "
+                        "Carlos Mendoza no me regresa mis $12,000 de depósito."
+                    )
+                )
+            ]
+        }
+    )
+    facts = out["case_facts"]
+    assert facts.city == "Guadalajara"
+    assert facts.state == "Jalisco"
+    assert facts.amount_mxn == 12000
+    assert facts.extra.get("fecha_salida") == "hace 2 meses"
+    assert facts.counterparty == "Carlos Mendoza"
+    assert out["missing_info"] == []

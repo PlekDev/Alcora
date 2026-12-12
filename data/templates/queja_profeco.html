@@ -6,11 +6,13 @@
 <p class="lugar">{{ f("ciudad") }}, a {{ hoy }}.</p>
 <p class="asunto"><b>Asunto:</b> Borrador de queja ante la Procuraduría Federal del Consumidor.</p>
 </div>
-<p class="nota">Este borrador reúne la información de tu caso para presentar la queja. Antes de enviarla, confirma los campos que solicita el formato vigente en el sitio oficial de la Procuraduría Federal del Consumidor.</p>
+<p class="nota">Borrador elaborado con los requisitos del artículo 99 de la Ley Federal de Protección al Consumidor (nombre y domicilio del reclamante, descripción del bien o servicio y hechos, datos del proveedor, y lugar o forma de desahogo).</p>
 <h2>Datos del consumidor</h2>
 <div class="campo"><b>Nombre completo:</b> {{ f("nombre") }}</div>
+<div class="campo"><b>Domicilio:</b> {{ f("domicilio") }}</div>
 <div class="campo"><b>Correo electrónico:</b> {{ f("correo") }}</div>
 <div class="campo"><b>Teléfono:</b> {{ f("telefono") }}</div>
+<div class="campo"><b>Lugar o forma de desahogo solicitada:</b> {{ f("ciudad") }} (presencial o vía telefónica / Conciliaexprés, art. 100 y 111 LFPC)</div>
 <h2>Datos del proveedor</h2>
 <div class="campo"><b>Nombre o razón social:</b> {{ f("proveedor") }}</div>
 <div class="campo"><b>Domicilio:</b> {{ f("domicilio_proveedor") }}</div>

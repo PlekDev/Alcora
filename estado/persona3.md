@@ -35,4 +35,6 @@
 - `strategy`: `monto`, `plazo_dias`, `siguiente_paso` (texto opcional). `user_approval["ajustes"]` puede sobrescribir esos campos.
 - `legal_basis`: lista de `{"id", "norma", "articulo", "texto", "url"}`. Si está vacía, el documento muestra "fundamento pendiente de verificar".
 - `review`: `{"comentarios": [str], "citas_invalidas": [id]}`.
-- Pendiente de verificar en fuente oficial: los campos que pide Profeco en su formato de queja. La plantilla `queja_profeco.html` usa secciones genéricas y lo avisa en el documento.
+- `queja_profeco.html` actualizado con los campos del artículo 99 de la LFPC (domicilio del reclamante, descripción de bien/hechos, proveedor y lugar/forma de desahogo).
+- `evidence.py` (`make_node(None)` / `read_offline`) extrae fechas y montos de PDFs sin LLM usando `parse.py`.
+- Pendiente opcional para el pitch: sustituir en `demo_files.py` los nombres ficticios de anime y regenerar `data/demo/renta/` en Linux/Docker con WeasyPrint.

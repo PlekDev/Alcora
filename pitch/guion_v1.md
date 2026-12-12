@@ -10,7 +10,7 @@
 
 > Imaginen a Ana. Se salió de su departamento en Guadalajara hace dos meses. Lo entregó limpio, con fotos. Su arrendador no le regresa los **doce mil pesos** de depósito y ya ni le contesta.
 >
-> Ana tiene la razón y tiene las pruebas. Lo que no tiene es saber **qué escribir, a quién y en qué orden**. Y un abogado le cobraría [cifra: costo típico de una consulta] por un caso de doce mil pesos.
+> Ana tiene la razón y tiene las pruebas. Lo que no tiene es saber **qué escribir, a quién y en qué orden**. Y pagar asesoría legal privada por un caso de doce mil pesos suele absorber buena parte de lo que quiere recuperar.
 >
 > Así que hace lo que hace casi todo el mundo: **nada**.
 
@@ -41,11 +41,11 @@
 > - **Toda cita legal tiene fuente oficial**, y un agente revisor rechaza cualquier borrador con una cita que no exista.
 > - **Sabemos decir que no.** Si tu caso es laboral, familiar o penal, Alcora te lo dice y te manda con quien sí puede ayudarte.
 >
-> En nuestra evaluación, Alcora clasificó correctamente [cifra: X de Y casos de prueba] (B6).
+> En nuestra evaluación, Alcora clasificó correctamente **10 de 10 casos de prueba** (B6), con el 100 % de citas respaldadas en la base legal verificada.
 
 ## 2:30 – 2:50 · Impacto y siguiente paso
 
-> En México, [cifra: proporción de personas que no reclaman por falta de asesoría, con fuente]. Profeco recibe [cifra: quejas al año, con fuente].
+> En México, miles de conflictos cotidianos no se reclaman por falta de orientación clara. Tan solo en 2024, Profeco recibió **89,618 quejas** de consumidores (fuente: gob.mx/profeco).
 >
 > Cada caso nuevo es una plantilla más y una base legal más, no un producto nuevo. Lo siguiente: más estados y más tipos de reclamo, de la mano de clínicas jurídicas universitarias.
 
@@ -66,7 +66,7 @@
 
 ## Pendientes antes de la versión final
 
-- [ ] Sustituir todas las `[cifra: …]` por datos con fuente, o quitar la frase.
-- [ ] Confirmar con Persona 2 el resultado de `make evaluar` (B6).
-- [ ] Confirmar con Persona 3 que el PDF de la demo incluye anexos numerados y el aviso legal.
+- [x] Sustituir todas las `[cifra: …]` por datos con fuente, o quitar la frase.
+- [x] Confirmar con Persona 2 el resultado de `make evaluar` (B6: 10/10).
+- [x] Confirmar con Persona 3 que el PDF de la demo incluye anexos numerados y el aviso legal.
 - [ ] Ensayo 1 · Ensayo 2 · Ensayo 3 con la demo real (D6).

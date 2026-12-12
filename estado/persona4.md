@@ -14,13 +14,16 @@ Rama: `feature/persona4-frontend`
 
 ## En curso
 
-- Ensayos del pitch (×3) y grabación del video de respaldo.
+- Ensayos del pitch (×3) y grabación del video de respaldo (D6).
+
+## Integración con backend (hecha)
+
+- Ajustado `frontend/src/lib/api/http.ts` (`normalizeCase`) a las llaves reales de `schemas.py` (`size_bytes`, `filename`, `amount_mxn`, `citation_id`, `law`, `source_url`, `amount_claimed_mxn`).
+- Actualizado `pitch/guion_v1.md` con las cifras verificadas de `make evaluar` (10/10) y Profeco (89,618 quejas en 2024, `gob.mx/profeco`).
 
 ## Bloqueado por
 
-- **API real (A5, Persona 1).** Mientras tanto: `NEXT_PUBLIC_API_MODE=mock` (backend simulado en `frontend/src/lib/api/mock.ts`). Cambiar a la API real es una variable de entorno.
-- **Cifras del pitch (B6, Persona 2).**
-- **Archivos de demo ficticios (C1, Persona 3)** para el ensayo final.
+- Nada técnico; solo falta grabar el video de respaldo y hacer los ensayos (D6).
 
 ## Cambio de interfaz · propuesta para Persona 1 (por confirmar)
 

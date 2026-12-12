@@ -4,7 +4,6 @@ from pathlib import Path
 from typing import Any
 
 import pymupdf
-from weasyprint import HTML
 
 from alcora.documents import timeline
 from alcora.documents.models import Annex, Deliverable, Draft, Event, Fact
@@ -62,6 +61,8 @@ def build(d: Draft, annexes: list[Annex], files: dict[str, Path], out: Path) -> 
         dest.write_text(d.body, encoding="utf-8")
         return dest
     dest = out / f"{d.kind}.pdf"
+    from weasyprint import HTML
+
     with pymupdf.open(stream=HTML(string=d.body).write_pdf(), filetype="pdf") as doc:
         for a in annexes:
             if a.file in files:

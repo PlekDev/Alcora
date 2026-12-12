@@ -115,7 +115,7 @@ function normalizeFile(raw: unknown, i: number): UploadedFile | null {
     id: str(pick(raw, "id"), `f-${i}`),
     name,
     mimeType: str(pick(raw, "mime_type", "content_type", "tipo"), "application/octet-stream"),
-    size: num(pick(raw, "size", "tamano", "bytes")) ?? 0,
+    size: num(pick(raw, "size", "size_bytes", "tamano", "bytes")) ?? 0,
   };
 }
 
@@ -123,7 +123,7 @@ function normalizeEvidence(raw: unknown, i: number): EvidenceItem | null {
   if (!isObj(raw)) return null;
   return {
     id: str(pick(raw, "id", "evidence_id"), `e-${i}`),
-    file: str(pick(raw, "file", "archivo", "source", "fuente")),
+    file: str(pick(raw, "file", "filename", "archivo", "source", "fuente")),
     page: num(pick(raw, "page", "pagina")),
     quote: str(pick(raw, "quote", "cita", "text", "texto")),
     summary: str(pick(raw, "summary", "hecho", "fact", "descripcion")) || undefined,
@@ -136,7 +136,7 @@ function normalizeTimeline(raw: unknown, i: number): TimelineEntry | null {
     id: str(pick(raw, "id"), `t-${i}`),
     date: str(pick(raw, "date", "fecha")),
     description: str(pick(raw, "description", "descripcion", "event", "hecho")),
-    amount: num(pick(raw, "amount", "monto")),
+    amount: num(pick(raw, "amount", "amount_mxn", "monto")),
     evidenceIds: arr(pick(raw, "evidence_ids", "evidenceIds", "evidencias")).map((v) => str(v)),
   };
 }
@@ -144,11 +144,11 @@ function normalizeTimeline(raw: unknown, i: number): TimelineEntry | null {
 function normalizeLegal(raw: unknown, i: number): LegalBasis | null {
   if (!isObj(raw)) return null;
   return {
-    id: str(pick(raw, "id"), `l-${i}`),
-    norm: str(pick(raw, "norm", "norma", "ley")),
+    id: str(pick(raw, "id", "citation_id"), `l-${i}`),
+    norm: str(pick(raw, "norm", "law", "norma", "ley")),
     article: str(pick(raw, "article", "articulo")) || null,
     text: str(pick(raw, "text", "texto", "fragmento")),
-    url: str(pick(raw, "url", "fuente_url")) || null,
+    url: str(pick(raw, "url", "source_url", "fuente_url")) || null,
   };
 }
 
@@ -166,7 +166,7 @@ function normalizeStrategy(raw: unknown): Strategy | null {
   return {
     summary: str(pick(raw, "summary", "resumen")),
     route: arr(pick(raw, "route", "ruta", "steps", "pasos")).map(normalizeStep),
-    amount: num(pick(raw, "amount", "monto")),
+    amount: num(pick(raw, "amount", "amount_claimed_mxn", "monto")),
     currency: str(pick(raw, "currency", "moneda"), "MXN"),
     deadlines: arr(pick(raw, "deadlines", "plazos")).map((v) =>
       isObj(v) ? str(pick(v, "description", "descripcion", "texto")) : str(v),
