@@ -68,9 +68,7 @@ def test_image_facts_need_confirmation(monkeypatch: pytest.MonkeyPatch) -> None:
     assert not read(u, llm)[0].verified
     ocr_text = "30/09/2026\nLo vi después. No le voy a regresar nada.\n20:31 yy"
     monkeypatch.setattr(imaging, "ocr", lambda png: ocr_text)  # el OCR coincide
-    assert read(u, FakeListChatModel(responses=[_reply((quote, "Se negó a devolver"))]))[
-        0
-    ].verified
+    assert read(u, FakeListChatModel(responses=[_reply((quote, "Se negó a devolver"))]))[0].verified
 
 
 def test_confirmed_rejects_wrong_numbers() -> None:

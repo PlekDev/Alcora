@@ -83,9 +83,10 @@ class CaseService:
         self._require(case_id, {"entrevista", "error"})
         file_id = uuid.uuid4().hex[:8]
         safe_name = Path(filename).name or "archivo"
-        folder = self.settings.uploads_dir / case_id
+        # Una carpeta por archivo: así se conserva el nombre original (se ve en los anexos).
+        folder = self.settings.uploads_dir / case_id / file_id
         folder.mkdir(parents=True, exist_ok=True)
-        path = folder / f"{file_id}_{safe_name}"
+        path = folder / safe_name
         path.write_bytes(data)
         uploaded = UploadedFile(
             id=file_id,

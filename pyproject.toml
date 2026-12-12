@@ -19,6 +19,7 @@ dependencies = [
     "weasyprint",
     "pymupdf",
     "chromadb",
+    "pillow",
 ]
 
 [project.optional-dependencies]
@@ -26,6 +27,8 @@ dependencies = [
 anthropic = ["langchain-anthropic"]
 openai = ["langchain-openai"]
 google = ["langchain-google-genai"]
+# OCR de respaldo para fotos (Persona 3). Requiere el programa Tesseract con el idioma `spa`.
+ocr = ["pytesseract"]
 
 [dependency-groups]
 dev = [

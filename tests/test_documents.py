@@ -110,9 +110,7 @@ def test_pdf_with_annexes(tmp_path: Path) -> None:
 
 
 def test_rejects_omitted_fact_and_bad_annex() -> None:
-    short = json.dumps(
-        {"parrafos": ["El 25 de septiembre de 2025 entregué $15,000.00 (Anexo 9)."]}
-    )
+    short = json.dumps({"parrafos": ["El 25 de septiembre de 2025 entregué $15,000.00 (Anexo 9)."]})
     good = json.dumps(
         {
             "parrafos": [

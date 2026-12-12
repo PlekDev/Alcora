@@ -82,6 +82,26 @@ Revisé `feature/persona4-frontend` (`lib/api/http.ts`) y ajusté la API a tu pr
 2. Cambiar `structured_call` + `try/except` por `try_structured_call`: hace lo mismo, pero
    sin escribir un traceback en el log en cada llamada en modo sin LLM.
 
+## Integración con Persona 3 (hecha)
+- Fusioné `feature/persona3` en mi rama. `NODES` usa sus tres nodos a través de
+  `graph/adapters.py`, que traduce entre `AlcoraState` y su formato (diccionarios en español
+  y `documents/models.py`). **No hace falta que P3 cambie su código.**
+- `schemas.py`: agregué lo que pidió P3, todo con valor por defecto (no rompe a P2 ni a P4):
+  `Evidence.text/date/amount_mxn/verified`, `TimelineEvent.verified`, `Draft.fmt`.
+  No adopté `Fact`/`Event` como modelos del estado: P2 y P4 ya usan los de `schemas.py`.
+- `pyproject.toml`: `pillow` y el extra `ocr` (`pytesseract`; el programa Tesseract es aparte).
+- Generé y subí los archivos de demo (`data/demo/`), que faltaban: sin ellos fallaban 7 pruebas de P3.
+- Sin LLM, el analista no lee archivos (necesita visión) y devuelve listas vacías; el redactor usa
+  su redacción fija. Los archivos subidos se guardan con su nombre original (se ve en los anexos).
+- Verificado: con los agentes reales de P2 y P3, el redactor pasa la revisión a la primera y la API
+  entrega la carta en PDF.
+
+### Pendiente para Persona 3
+1. Los nombres de la demo de renta (Jean Kirschtein, Mikasa Ackerman) son personajes de un anime.
+   Para el pitch conviene usar nombres inventados neutros.
+2. Ruta sin LLM del analista: leer el texto de los PDFs y sacar fechas y montos con `parse.py`,
+   para tener cronología aunque no haya LLM.
+
 ## En curso
 - A6: tiempos por agente ya están en `trace`; falta mostrarlos en el pitch.
 
